@@ -11,19 +11,14 @@ use crate::ui::AboutWindow;
 pub mod links {
     pub const WEBSITE: &str = "https://github.com/uzayatlas/atlas_download_manager";
     pub const SOURCE_CODE: &str = "https://github.com/uzayatlas/atlas_download_manager";
-    /// `INTEGRATION_CHROME_LINK` (also Edge and Opera) and `INTEGRATION_FIREFOX_LINK`: the Atlas
-    /// extension (ADR-017) is in no store yet, so both are its folder in the repository.
-    pub const CHROME_EXTENSION: &str =
-        "https://github.com/uzayatlas/atlas_download_manager/tree/HEAD/browser-extension";
-    pub const FIREFOX_EXTENSION: &str = CHROME_EXTENSION;
+    /// The files of the last version, the extension too.
+    pub const RELEASE: &str = "https://github.com/uzayatlas/atlas_download_manager/releases/latest";
 
-    /// The links of the menu bar (`supportActionGroup`, `browserIntegrations`).
+    /// The links of the menu bar (`supportActionGroup`).
     pub fn for_menu(id: &str) -> Option<&'static str> {
         Some(match id {
             "website" => WEBSITE,
             "source-code" => SOURCE_CODE,
-            "browser:firefox" => FIREFOX_EXTENSION,
-            "browser:chrome" | "browser:edge" | "browser:opera" => CHROME_EXTENSION,
             _ => return None,
         })
     }
@@ -112,10 +107,7 @@ mod tests {
     #[test]
     fn host_of_links() {
         assert_eq!(host(super::links::WEBSITE), "github.com");
-        for browser in ["firefox", "chrome", "edge", "opera"] {
-            let link = super::links::for_menu(&format!("browser:{browser}")).unwrap();
-            assert!(link.starts_with(super::links::SOURCE_CODE), "{link}");
-        }
+        assert!(super::links::RELEASE.starts_with(super::links::SOURCE_CODE));
         assert_eq!(host("https://user@example.com:8080/a?b"), "example.com");
         assert_eq!(host("not a link"), "not a link");
     }

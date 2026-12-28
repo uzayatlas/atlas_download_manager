@@ -200,6 +200,7 @@ async fn serve(
 /// `NativeMessagingHostLauncher.main`: the exit code.
 pub async fn run_host(paths: &Paths) -> i32 {
     let config = paths.config();
+    crate::extension::mark_seen(&config);
     let add = async |payload: String| -> Result<(), String> {
         // Read here too: a body that is wrong starts no app.
         crate::integration::add_request(&payload)?;

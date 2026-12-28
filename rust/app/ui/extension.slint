@@ -1,0 +1,201 @@
+// The window that leads through adding the browser extension (`extension.rs`): 600 x 440, the
+// browsers of this computer, three steps with what each needs, and whether the extension is there.
+
+import { Theme, Icon, T } from "widgets.slint";
+import { DialogTitleBar, ActionButton } from "add.slint";
+
+export struct BrowserLine {
+    name: string,
+    icon: image,
+    tint: bool,
+}
+
+component BrowserChip inherits Rectangle {
+    in property <BrowserLine> line;
+    in property <bool> chosen;
+    callback clicked();
+    width: chip.preferred-width;
+    height: 36px;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: root.chosen ? Theme.primary : Theme.rim;
+    background: root.chosen ? Theme.chosen-row : area.has-hover ? Theme.bubble-hover : Theme.bubble;
+    chip := HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 8px;
+        Image { layout-order: T.rtl ? -10000 : 0;
+            cross-axis-self-alignment: center;
+            source: root.line.icon;
+            colorize: root.line.tint ? Theme.on-background : transparent;
+            width: 16px;
+            height: 16px;
+        }
+        Text { layout-order: T.rtl ? -20000 : 0;
+            text: root.line.name;
+            vertical-alignment: center;
+            font-size: Theme.base;
+            color: Theme.on-background;
+        }
+    }
+    area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+component Step inherits Rectangle {
+    in property <string> number;
+    in property <string> text;
+    in property <string> button;
+    in property <bool> primary;
+    callback clicked();
+    height: 68px;
+    border-radius: Theme.card;
+    border-width: 1px;
+    border-color: Theme.rim;
+    background: Theme.bubble;
+    property <length> button-width: root.button == "" ? 0px : action.min-width + 12px;
+    Rectangle {
+        x: T.rtl ? parent.width - self.width - 14px : 14px;
+        width: 28px;
+        height: 28px;
+        border-radius: 14px;
+        background: Theme.accent;
+        Text { text: root.number; color: white; font-size: 13px; font-weight: 700; }
+    }
+    Text {
+        x: T.rtl ? 14px + root.button-width : 56px;
+        width: parent.width - 70px - root.button-width;
+        height: parent.height;
+        vertical-alignment: center;
+        horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+        text: root.text;
+        wrap: word-wrap;
+        overflow: elide;
+        font-size: 13px;
+        color: Theme.on-background;
+    }
+    action := ActionButton {
+        visible: root.button != "";
+        x: T.rtl ? 14px : parent.width - self.width - 14px;
+        y: (parent.height - self.height) / 2;
+        width: self.min-width;
+        text: root.button;
+        primary: root.primary;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component ExtensionWindow inherits Window {
+    default-font-family: T.font;
+    no-frame: true;
+    icon: @image-url("icons/AppIcon.svg");
+    title: T.s("extension_title");
+    background: Theme.window;
+    default-font-size: Theme.base;
+    width: 600px;
+    height: 440px;
+
+    in property <[BrowserLine]> browsers;
+    in property <int> chosen;
+    in property <bool> firefox;
+    in property <string> address;
+    in property <string> folder;
+    in property <bool> connected;
+    callback drag();
+    callback dismiss();
+    callback choose(int);
+    callback open-browser();
+    callback show-folder();
+    callback copy-path();
+
+    FocusScope {
+        key-pressed(e) => {
+            if e.text == Key.Escape {
+                root.dismiss();
+                return accept;
+            }
+            reject
+        }
+    }
+    VerticalLayout {
+        DialogTitleBar {
+            title: root.title;
+            can-maximize: false;
+            can-minimize: false;
+            drag => { root.drag(); }
+            close => { root.dismiss(); }
+        }
+        VerticalLayout {
+            vertical-stretch: 1;
+            padding: 20px;
+            padding-top: 12px;
+            spacing: 12px;
+            Flickable {
+                height: 36px;
+                content-width: max(self.width, chips.preferred-width);
+                content-height: 36px;
+                chips := HorizontalLayout {
+                    x: T.rtl ? parent.width - self.width : 0;
+                    width: self.preferred-width;
+                    height: 36px;
+                    spacing: 8px;
+                    for b[i] in root.browsers: BrowserChip {
+                        layout-order: T.rtl ? -i : i;
+                        line: b;
+                        chosen: i == root.chosen;
+                        clicked => { root.choose(i); }
+                    }
+                }
+            }
+            Step {
+                number: "1";
+                text: T.f("extension_step_open", root.address);
+                button: T.s("extension_open_browser");
+                primary: true;
+                clicked => { root.open-browser(); }
+            }
+            Step {
+                number: "2";
+                text: root.firefox ? T.s("extension_step_temporary") : T.s("extension_step_developer");
+            }
+            Step {
+                number: "3";
+                text: root.firefox ? T.s("extension_step_manifest") : T.f("extension_step_drag", root.folder);
+                button: root.firefox ? T.s("extension_copy_path") : T.s("open_folder");
+                primary: true;
+                clicked => {
+                    if (root.firefox) { root.copy-path(); } else { root.show-folder(); }
+                }
+            }
+            Text {
+                height: 34px;
+                horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                text: root.firefox ? T.s("extension_firefox_note") : T.s("extension_browser_note");
+                wrap: word-wrap;
+                overflow: elide;
+                font-size: Theme.base;
+                color: Theme.on-background.with-alpha(0.65);
+            }
+            Rectangle { vertical-stretch: 1; }
+            Rectangle {
+                height: 28px;
+                Text {
+                    x: T.rtl ? parent.width - self.width : 0;
+                    width: parent.width - done.width - 12px;
+                    horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                    text: root.connected ? T.s("extension_connected") : T.s("extension_waiting");
+                    overflow: elide;
+                    font-size: 13px;
+                    font-weight: root.connected ? 700 : 400;
+                    color: root.connected ? Theme.success : Theme.on-background.with-alpha(0.65);
+                }
+                done := ActionButton {
+                    x: T.rtl ? 0 : parent.width - self.width;
+                    width: self.min-width;
+                    primary: root.connected;
+                    text: T.s("close");
+                    clicked => { root.dismiss(); }
+                }
+            }
+        }
+    }
+}

@@ -48,7 +48,10 @@ istediğin yere çıkar ve `AtlasDownloadManager.exe` dosyasını çalıştır.
 
 ### Tarayıcı eklentisi
 
-Henüz mağazalarda değil. [Son sürümden](https://github.com/uzayatlas/atlas_download_manager/releases/latest)
+Atlas ile birlikte gelir: pencerenin üstündeki **Eklentiyi ekle**'ye (ya da **Araçlar → Tarayıcı Eklentisini İndir**'e)
+bas ve üç adımı izle. Atlas tarayıcını açar, adresi kopyalar ve klasörü gösterir.
+
+Elle kurmak için: henüz mağazalarda değil. [Son sürümden](https://github.com/uzayatlas/atlas_download_manager/releases/latest)
 `AtlasExtension_chrome.zip` ya da `AtlasExtension_firefox.zip` dosyasını indirip bir klasöre çıkar.
 
 - **Chrome, Edge, Brave, Opera:** `chrome://extensions` sayfasını aç, **Geliştirici modu**'nu etkinleştir,

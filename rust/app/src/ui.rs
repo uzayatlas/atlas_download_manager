@@ -35,6 +35,7 @@ slint::slint! {
     export { ProgressWindow, CompletedWindow, InfoLine, PartLine } from "ui/progress.slint";
     export { UpdateWindow, ChangeLine } from "ui/update.slint";
     export { PowerWindow } from "ui/power.slint";
+    export { ExtensionWindow, BrowserLine } from "ui/extension.slint";
     export { QueuesWindow, NewQueueWindow, QueueLine, QueueItemLine } from "ui/queues.slint";
     export { SettingsWindow, SettingGroup, SettingRow } from "ui/settings.slint";
     export { PerHostWindow, HostLine } from "ui/per_host.slint";
@@ -654,28 +655,22 @@ fn sub_menu(id: &str, queues: &QueueManager, categories: &CategoryManager) -> Ve
             ),
             entry("delete-all", crate::tr::t("entire_list"), None, ""),
         ],
-        // `SharedConstants.browserIntegrations`
-        "browser-integrations" => vec![
-            entry(
-                "browser:firefox",
-                "Mozilla Firefox",
-                Some(("BrowserMozillaFirefox", false)),
-                "",
-            ),
-            entry(
-                "browser:chrome",
-                "Google Chrome",
-                Some(("BrowserGoogleChrome", false)),
-                "",
-            ),
-            entry(
-                "browser:edge",
-                "Microsoft Edge",
-                Some(("BrowserMicrosoftEdge", false)),
-                "",
-            ),
-            entry("browser:opera", "Opera", Some(("BrowserOpera", false)), ""),
-        ],
+        // Kotlin has the pages of four browsers (`SharedConstants.browserIntegrations`); these are
+        // the browsers of this computer.
+        "browser-integrations" => {
+            let mut lines: Vec<MenuEntry> = crate::extension::browsers()
+                .iter()
+                .map(|b| {
+                    let id = format!("browser:{}", b.exe.display());
+                    entry(&id, &b.name, Some(b.icon()), "")
+                })
+                .collect();
+            if lines.is_empty() {
+                let title = crate::tr::t("extension_add");
+                lines.push(entry("browser:", title, Some(("Earth", true)), ""));
+            }
+            lines
+        }
         "support" => vec![
             entry(
                 "website",
@@ -964,6 +959,7 @@ pub fn run(
         config_dir: config_dir.clone(),
     }));
     crate::updater::boot(&config_dir);
+    crate::extension::attach(&window, &config_dir);
     if let Some(shared) = crate::add::shared() {
         crate::settings::apply_disk_tracker(&shared);
     }
@@ -1870,6 +1866,8 @@ pub fn run(
                 crate::about::open();
             } else if id == "licenses" {
                 crate::credits::open_libraries();
+            } else if let Some(exe) = id.strip_prefix("browser:") {
+                crate::extension::open(Some(exe));
             } else if let Some(url) = crate::about::links::for_menu(&id) {
                 crate::shell::open_url(url);
             } else if id == "per-host-settings" {

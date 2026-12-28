@@ -147,6 +147,7 @@ FunctionEnd
     RmDir /r "${INSTALL_DIR}\app"
     RmDir /r "${INSTALL_DIR}\runtime"
     RmDir /r "${INSTALL_DIR}\tools"
+    RmDir /r "${INSTALL_DIR}\extension"
     Delete "${INSTALL_DIR}\${MAIN_BINARY_NAME}.exe"
     Delete "${INSTALL_DIR}\${MAIN_BINARY_NAME}.ico"
     Delete "${INSTALL_DIR}\${CLI_BINARY_NAME}.exe"

@@ -688,6 +688,10 @@ export component MainWindow inherits Window {
     callback minimize-window();
     callback maximize-window();
     callback close-window();
+    // The offer to add the browser extension, over everything under the bars (`extension.rs`).
+    in property <bool> extension-offer;
+    callback add-extension();
+    callback hide-extension-offer();
 
     // The open prompt (`DeletePromptState`, `ConfirmPromptState`); Rust sets the texts and
     // `prompt-kind`, and hears the answer.
@@ -865,6 +869,49 @@ export component MainWindow inherits Window {
         }
         // The line under the bars.
         Rectangle { height: 1px; background: Theme.border; }
+        if root.extension-offer: Rectangle {
+            height: 44px;
+            Rectangle {
+                x: 16px;
+                y: 6px;
+                width: parent.width - 34px;
+                height: 38px;
+                border-radius: Theme.card;
+                border-width: 1px;
+                border-color: Theme.primary.with-alpha(0.5);
+                background: Theme.chosen-row;
+                clip: true;
+                Icon {
+                    x: T.rtl ? parent.width - self.width - 14px : 14px;
+                    source: @image-url("icons/Earth.svg");
+                }
+                Text {
+                    x: T.rtl ? offer-add.width + 52px : 40px;
+                    width: parent.width - offer-add.width - 92px;
+                    horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                    text: T.s("extension_offer");
+                    overflow: elide;
+                    font-size: 13px;
+                    color: Theme.on-background;
+                }
+                offer-add := ActionButton {
+                    x: T.rtl ? 40px : parent.width - self.width - 40px;
+                    width: self.min-width;
+                    primary: true;
+                    text: T.s("extension_add");
+                    clicked => { root.add-extension(); }
+                }
+                Rectangle {
+                    x: T.rtl ? 8px : parent.width - self.width - 8px;
+                    width: 24px;
+                    height: 24px;
+                    border-radius: 12px;
+                    background: offer-hide.has-hover ? Theme.bubble-hover : transparent;
+                    Icon { source: @image-url("icons/WindowClose.svg"); width: 8px; height: 8px; }
+                    offer-hide := TouchArea { clicked => { root.hide-extension-offer(); } }
+                }
+            }
+        }
         // A grid, not a `Row`: the rows of the list are flexboxes, whose height a flexbox here
         // would ask at a width it computes from them.
         GridLayout {

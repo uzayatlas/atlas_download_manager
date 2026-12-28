@@ -50,7 +50,10 @@ anywhere and start `AtlasDownloadManager.exe`.
 
 ### Browser extension
 
-It is not in the stores yet. Download `AtlasExtension_chrome.zip` or `AtlasExtension_firefox.zip` from the
+It comes with Atlas: press **Add extension** at the top of the window (or **Tools → Download Browser Integration**)
+and follow the three steps. Atlas opens your browser, copies the address and shows the folder.
+
+By hand: it is not in the stores yet. Download `AtlasExtension_chrome.zip` or `AtlasExtension_firefox.zip` from the
 [latest release](https://github.com/uzayatlas/atlas_download_manager/releases/latest) and unpack it.
 
 - **Chrome, Edge, Brave, Opera:** open `chrome://extensions`, turn on **Developer mode**, press

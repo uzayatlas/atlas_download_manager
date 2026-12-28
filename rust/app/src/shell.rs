@@ -351,6 +351,70 @@ pub fn registry_text(key: &str, name: &str) -> Option<String> {
     (status == 0).then(|| String::from_utf16_lossy(&text[..len]))
 }
 
+/// The browsers Windows knows, of the computer and of the user: the name and the command of each.
+pub fn registered_browsers() -> Vec<(String, String)> {
+    use windows_sys::Win32::System::Registry::{
+        HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, RRF_RT_REG_SZ, RegCloseKey, RegEnumKeyExW,
+        RegGetValueW, RegOpenKeyExW,
+    };
+    let list = wide(r"Software\Clients\StartMenuInternet".as_ref());
+    let mut found = Vec::new();
+    for root in [HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER] {
+        let mut clients = std::ptr::null_mut();
+        // SAFETY: a NUL-terminated name and a place for the handle, closed below.
+        if unsafe { RegOpenKeyExW(root, list.as_ptr(), 0, KEY_READ, &mut clients) } != 0 {
+            continue;
+        }
+        let default_value = |key: &[u16]| {
+            let mut text = [0u16; 1024];
+            let mut bytes = (text.len() * 2) as u32;
+            // SAFETY: a NUL-terminated name, and a buffer of the size the call is told.
+            let status = unsafe {
+                RegGetValueW(
+                    clients,
+                    key.as_ptr(),
+                    std::ptr::null(),
+                    RRF_RT_REG_SZ,
+                    std::ptr::null_mut(),
+                    text.as_mut_ptr().cast(),
+                    &mut bytes,
+                )
+            };
+            let len = text.iter().position(|&u| u == 0)?;
+            (status == 0).then(|| String::from_utf16_lossy(&text[..len]))
+        };
+        for index in 0.. {
+            let mut name = [0u16; 256];
+            let mut len = name.len() as u32;
+            // SAFETY: a buffer of the size the call is told; the other outputs are not wanted.
+            let status = unsafe {
+                RegEnumKeyExW(
+                    clients,
+                    index,
+                    name.as_mut_ptr(),
+                    &mut len,
+                    std::ptr::null_mut(),
+                    std::ptr::null_mut(),
+                    std::ptr::null_mut(),
+                    std::ptr::null_mut(),
+                )
+            };
+            if status != 0 {
+                break;
+            }
+            let key = String::from_utf16_lossy(&name[..len as usize]);
+            let command = default_value(&wide(format!(r"{key}\shell\open\command").as_ref()));
+            if let Some(command) = command {
+                let title = default_value(&wide(key.as_ref())).filter(|t| !t.is_empty());
+                found.push((title.unwrap_or(key), command));
+            }
+        }
+        // SAFETY: opened above.
+        unsafe { RegCloseKey(clients) };
+    }
+    found
+}
+
 /// `WindowsStartupDesktop.install` / `uninstall` (`AutoStartManager.startOnBoot`): the value
 /// `"<exe>" --background` under `HKCU\...\Run`, or no value. Errors are dropped, as in Kotlin.
 pub fn set_auto_start(on: bool) {

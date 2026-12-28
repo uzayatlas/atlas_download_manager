@@ -5,14 +5,14 @@
 //   AtlasDownloadManager_<version>_windows_x64.exe   the installer (needs NSIS)
 //
 // each with a .sha256 file. The version is the one of rust/app/Cargo.toml. Works offline once
-// tools.mjs has got yt-dlp and ffmpeg.
+// tools.mjs has got yt-dlp and ffmpeg and npm has the packages of the extension in its cache.
 //
 //   node rust/app/package/package.mjs
 //
 // The installer script is `installer/nsis-script-template.nsi`, taken from Kotlin. Without NSIS
 // (`C:\Program Files (x86)\NSIS`, or MAKENSIS) only the zip is made, and the exit code is 2.
 
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -34,6 +34,17 @@ const version = /^version = "([^"]+)"/m.exec(cargoToml)[1];
 if (!/^\d+\.\d+\.\d+$/.test(version)) {
   throw new Error(`the updater offers no version such as ${version}`);
 }
+
+// The browser extension, built while cargo works.
+const extension = join(repo, "browser-extension");
+const npm = spawn(process.env.ComSpec ?? "cmd.exe", ["/d", "/c", "npm ci --prefer-offline && npm run build"], {
+  cwd: extension,
+  stdio: "inherit",
+});
+const extensionBuilt = new Promise((done, failed) => {
+  npm.on("error", failed);
+  npm.on("close", (code) => (code === 0 ? done() : failed(new Error(`the extension build ended with ${code}`))));
+});
 
 run("cargo", ["build", "--release", "--offline", "--locked", "--target", target, "--target-dir", build], {
   cwd: app,
@@ -61,6 +72,11 @@ copyFileSync(join(repo, "NOTICE"), join(folder, "NOTICE.txt"));
 // `video::program` of the engine looks here.
 run(process.execPath, [join(app, "package", "tools.mjs")]);
 cpSync(join(app, "package", "tools"), join(folder, "tools"), { recursive: true });
+// The window that adds the extension looks here (`extension.rs`).
+await extensionBuilt;
+for (const [browser, name] of [["chrome", "Atlas-Chrome"], ["firefox", "Atlas-Firefox"]]) {
+  cpSync(join(extension, "dist", browser), join(folder, "extension", name), { recursive: true });
+}
 
 const base = `${name}_${version}_windows_x64`;
 const written = (file) => {

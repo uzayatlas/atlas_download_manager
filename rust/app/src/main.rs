@@ -14,6 +14,7 @@ mod dnd;
 mod dns_settings;
 mod edit;
 mod errors;
+mod extension;
 mod extra;
 mod extract;
 mod fonts;
@@ -133,7 +134,16 @@ async fn main() {
     } else {
         original::Original::start(false).await
     };
-    let app = units::router().with_state(original.clone());
+    let extension_config = paths.config();
+    let app = units::router().with_state(original.clone()).layer(axum::middleware::from_fn(
+        move |request: axum::extract::Request, next: axum::middleware::Next| {
+            let origin = request.headers().get(axum::http::header::ORIGIN);
+            if origin.is_some_and(|o| extension::is_extension_origin(o.as_bytes())) {
+                extension::mark_seen(&extension_config);
+            }
+            next.run(request)
+        },
+    ));
     // Same as the Kotlin app: loopback only (the API can add downloads without a key), the
     // saved port (15152 by default) unless PORT overrides it (ADR-005, ADR-011), and no server
     // when the API is turned off in the settings.

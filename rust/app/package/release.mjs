@@ -76,13 +76,13 @@ const step = (name, command, args, cwd = repo) =>
       }
     });
   });
-const test = (crate) => ["test", "--release", "--locked", "--manifest-path", join(repo, "rust", crate, "Cargo.toml")];
+const test = (crate, ...profile) => ["test", ...profile, "--locked", "--manifest-path", join(repo, "rust", crate, "Cargo.toml")];
 try {
   await Promise.all([
-    step("engine tests", "cargo", test("engine")),
+    step("engine tests", "cargo", test("engine", "--release")),
+    // Not optimized: the windows compile more than three times as fast. GitHub runs the optimized tests.
     step("app tests", "cargo", test("app")),
     step("package", process.execPath, [join(repo, "rust/app/package/package.mjs")]),
-    step("extension", process.env.ComSpec ?? "cmd.exe", ["/d", "/c", "npm ci && npm run build"], join(repo, "browser-extension")),
   ]);
 } catch (e) {
   stop(e.message);

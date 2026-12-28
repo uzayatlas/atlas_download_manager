@@ -60,6 +60,7 @@ windows!(
     EditDownloadWindow,
     EnterUrlWindow,
     ErrorWindow,
+    ExtensionWindow,
     ExtraConfigWindow,
     LibrariesWindow,
     LocationWindow,
