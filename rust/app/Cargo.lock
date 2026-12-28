@@ -297,7 +297,7 @@ dependencies = [
 
 [[package]]
 name = "atlasdownloadmanager"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "atlas-engine",
  "axum",

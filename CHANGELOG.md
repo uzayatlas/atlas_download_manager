@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.2
+
+- The browser extension comes with Atlas: press **Add extension** at the top of the window and follow three steps
+- **Tools → Download Browser Integration** lists the browsers of your computer
+- The translators window is gone
+
+Download `AtlasDownloadManager_1.0.2_windows_x64.exe` to install it, or the `.zip` to use it without
+installing. The files are not signed yet: if Windows SmartScreen shows a warning, choose **More info → Run anyway**.
+
 ## 1.0.1
 
 - The name of the app is the same in all 28 languages

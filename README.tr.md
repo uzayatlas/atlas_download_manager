@@ -7,7 +7,7 @@
     <a href="LICENSE"><img alt="Lisans" src="https://img.shields.io/badge/lisans-GPL--3.0--or--later-0A84FF"></a>
   </p>
   <p><a href="README.md">English</a> · <b>Türkçe</b></p>
-  <p><a href="https://github.com/uzayatlas/atlas_download_manager/releases/download/v1.0.1/AtlasDownloadManager_1.0.1_windows_x64.exe"><img src="https://img.shields.io/badge/Windows%20i%C3%A7in%20indir-0A84FF?logo=github&logoColor=fff&style=flat-square" alt="Windows için indir" height="36"></a></p>
+  <p><a href="https://github.com/uzayatlas/atlas_download_manager/releases/download/v1.0.2/AtlasDownloadManager_1.0.2_windows_x64.exe"><img src="https://img.shields.io/badge/Windows%20i%C3%A7in%20indir-0A84FF?logo=github&logoColor=fff&style=flat-square" alt="Windows için indir" height="36"></a></p>
   <img alt="Atlas Download Manager" src="assets/banners/app_banner.png">
 </div>
 
@@ -32,7 +32,7 @@ yaklaşık 10 MB bellek kullanır.
 
 ## Kurulum
 
-<a href="https://github.com/uzayatlas/atlas_download_manager/releases/download/v1.0.1/AtlasDownloadManager_1.0.1_windows_x64.exe"><img src="https://img.shields.io/badge/Windows%20i%C3%A7in%20indir-0A84FF?logo=github&logoColor=fff&style=flat-square" alt="Windows için indir" height="36"></a>
+<a href="https://github.com/uzayatlas/atlas_download_manager/releases/download/v1.0.2/AtlasDownloadManager_1.0.2_windows_x64.exe"><img src="https://img.shields.io/badge/Windows%20i%C3%A7in%20indir-0A84FF?logo=github&logoColor=fff&style=flat-square" alt="Windows için indir" height="36"></a>
 
 1. Yukarıdaki düğmeye bas, kurulum dosyası iner. Bütün dosyalar
    [sürüm sayfasında](https://github.com/uzayatlas/atlas_download_manager/releases/latest).

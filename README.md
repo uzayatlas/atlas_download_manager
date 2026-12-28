@@ -9,7 +9,7 @@
     <img alt="Written in Rust" src="https://img.shields.io/badge/written%20in-Rust-0A84FF?logo=rust">
   </p>
   <p><b>English</b> · <a href="README.tr.md">Türkçe</a></p>
-  <p><a href="https://github.com/uzayatlas/atlas_download_manager/releases/download/v1.0.1/AtlasDownloadManager_1.0.1_windows_x64.exe"><img src="https://img.shields.io/badge/Download%20for%20Windows-0A84FF?logo=github&logoColor=fff&style=flat-square" alt="Download for Windows" height="36"></a></p>
+  <p><a href="https://github.com/uzayatlas/atlas_download_manager/releases/download/v1.0.2/AtlasDownloadManager_1.0.2_windows_x64.exe"><img src="https://img.shields.io/badge/Download%20for%20Windows-0A84FF?logo=github&logoColor=fff&style=flat-square" alt="Download for Windows" height="36"></a></p>
   <img alt="Atlas Download Manager" src="assets/banners/app_banner.png">
 </div>
 
@@ -34,7 +34,7 @@ window open.
 
 ## Installation
 
-<a href="https://github.com/uzayatlas/atlas_download_manager/releases/download/v1.0.1/AtlasDownloadManager_1.0.1_windows_x64.exe"><img src="https://img.shields.io/badge/Download%20for%20Windows-0A84FF?logo=github&logoColor=fff&style=flat-square" alt="Download for Windows" height="36"></a>
+<a href="https://github.com/uzayatlas/atlas_download_manager/releases/download/v1.0.2/AtlasDownloadManager_1.0.2_windows_x64.exe"><img src="https://img.shields.io/badge/Download%20for%20Windows-0A84FF?logo=github&logoColor=fff&style=flat-square" alt="Download for Windows" height="36"></a>
 
 1. Press the button above: it downloads the installer. All files are on the
    [release page](https://github.com/uzayatlas/atlas_download_manager/releases/latest).
