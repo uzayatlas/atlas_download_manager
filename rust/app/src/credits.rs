@@ -1,5 +1,4 @@
-//! The credit windows of the about window: the translators (`TranslatorsWindow`, from the
-//! Kotlin resource `credits/translators.json`) and the open source libraries
+//! The open source libraries window of the about window
 //! (`ShowOpenSourceLibraries`). Kotlin lists the libraries of its Gradle build
 //! (`aboutlibraries.json`); the Rust app lists the crates it links,
 //! `credits/libraries.json`, written by `ui/tools/rust-libraries.mjs`.
@@ -12,18 +11,9 @@ use slint::{ComponentHandle, ModelRc, VecModel};
 
 use crate::sort::{Sort, utf16_cmp};
 use crate::table::TableState;
-use crate::ui::{
-    LanguageLine, LibrariesWindow, LibraryLine, LinkPart, Translator, TranslatorsWindow,
-};
+use crate::ui::{LibrariesWindow, LibraryLine, LinkPart};
 
-const TRANSLATORS: &str = include_str!("../credits/translators.json");
 const LIBRARIES: &str = include_str!("../credits/libraries.json");
-
-#[derive(Deserialize, Clone)]
-struct TranslatorEntry {
-    name: String,
-    link: Option<String>,
-}
 
 #[derive(Deserialize, Clone)]
 struct Library {
@@ -57,56 +47,6 @@ impl Library {
     }
 }
 
-/// `LanguageNameProvider.getName` for the locales of `translators.json`: the name with the
-/// country (`pt_BR`) first, then the language alone.
-fn language_name(locale: &str) -> (&'static str, &'static str) {
-    const NAMES: &[(&str, &str, &str)] = &[
-        ("ar", "العربية", "Arabic"),
-        ("bn", "বাংলা", "Bengali"),
-        ("bqi", "لۊری بختیاری", "Luri Bakhtiari"),
-        ("ckb", "کوردیی سۆرانی", "Kurdish (Sorani)"),
-        ("cs", "Čeština", "Czech"),
-        ("de", "Deutsch", "German"),
-        ("en", "English", "English"),
-        ("es", "Español", "Spanish"),
-        ("fa", "فارسی", "Persian"),
-        ("fi", "Suomi", "Finnish"),
-        ("fr", "Français", "French"),
-        ("hu", "Magyar", "Hungarian"),
-        ("id", "Bahasa Indonesia", "Indonesian"),
-        ("it", "Italiano", "Italian"),
-        ("ja", "日本語", "Japanese"),
-        ("ka", "ქართული", "Georgian"),
-        ("ko", "한국어", "Korean"),
-        ("lt", "Lietuvių", "Lithuanian"),
-        ("pl", "Polski", "Polish"),
-        ("pt", "Português", "Portuguese"),
-        ("pt_BR", "Português do Brasil", "Brazilian Portuguese"),
-        ("ru", "Русский", "Russian"),
-        ("sq", "Shqip", "Albanian"),
-        ("th", "ไทย", "Thai"),
-        ("tr", "Türkçe", "Turkish"),
-        ("uk", "Українська", "Ukrainian"),
-        ("vi", "Tiếng Việt", "Vietnamese"),
-        ("zh", "中文", "Chinese"),
-        ("zh_CN", "简体中文", "Simplified Chinese"),
-        ("zh_TW", "正體中文", "Traditional Chinese"),
-    ];
-    let find = |key: &str| {
-        NAMES
-            .iter()
-            .find(|(k, _, _)| *k == key)
-            .map(|(_, n, e)| (*n, *e))
-    };
-    let mut parts = locale.split('-');
-    let language = parts.next().unwrap_or(locale);
-    parts
-        .next()
-        .and_then(|country| find(&format!("{language}_{country}")))
-        .or_else(|| find(language))
-        .unwrap_or(("", ""))
-}
-
 /// `Sort.sorted`: a stable sort by the text `key` gives for the sorted cell; no sort leaves the
 /// order of the file.
 fn sort_by<T>(list: &mut [T], sort: Option<&Sort>, key: impl Fn(&str, &T) -> String) {
@@ -133,100 +73,7 @@ fn library_key(cell: &str, library: &Library) -> String {
 }
 
 thread_local! {
-    static TRANSLATORS_OPEN: RefCell<Option<Rc<TranslatorsPage>>> = const { RefCell::new(None) };
     static LIBRARIES_OPEN: RefCell<Option<Rc<LibrariesPage>>> = const { RefCell::new(None) };
-}
-
-struct TranslatorsPage {
-    window: TranslatorsWindow,
-    languages: Vec<(String, Vec<TranslatorEntry>)>,
-    /// `tableState`: not saved, each window starts with the default columns, unsorted.
-    table: Rc<RefCell<TableState>>,
-}
-
-impl TranslatorsPage {
-    fn fill(&self) {
-        let mut languages = self.languages.clone();
-        sort_by(&mut languages, self.table.borrow().sort.as_ref(), |_, l| {
-            l.0.clone()
-        });
-        let lines: Vec<LanguageLine> = languages
-            .into_iter()
-            .map(|(locale, translators)| {
-                let (native, english) = language_name(&locale);
-                LanguageLine {
-                    native_name: native.into(),
-                    english_name: english.into(),
-                    locale: locale.as_str().into(),
-                    translators: ModelRc::new(VecModel::from(
-                        translators
-                            .into_iter()
-                            .map(|t| Translator {
-                                name: t.name.into(),
-                                link: t.link.unwrap_or_default().into(),
-                            })
-                            .collect::<Vec<_>>(),
-                    )),
-                }
-            })
-            .collect();
-        self.window
-            .set_languages(ModelRc::new(VecModel::from(lines)));
-    }
-}
-
-/// `openTranslatorsPage`.
-pub fn open_translators() {
-    if let Some(p) = TRANSLATORS_OPEN.with(|o| o.borrow().clone()) {
-        p.window.window().set_minimized(false);
-        let _ = p.window.show();
-        return;
-    }
-    let Ok(window) = TranslatorsWindow::new() else {
-        return;
-    };
-    crate::ui::translate(&window);
-    // `TranslatorData` is a map: the languages in the order of the file.
-    let languages: Vec<(String, Vec<TranslatorEntry>)> =
-        serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(TRANSLATORS)
-            .map(|map| {
-                map.into_iter()
-                    .filter_map(|(k, v)| Some((k, serde_json::from_value(v).ok()?)))
-                    .collect()
-            })
-            .unwrap_or_default();
-    let p = Rc::new(TranslatorsPage {
-        window,
-        languages,
-        table: Rc::new(RefCell::new(TableState::new(
-            crate::table::TRANSLATORS,
-            None,
-        ))),
-    });
-    let w = &p.window;
-    wire_frame(w.as_weak(), w, close_translators);
-    crate::table::attach(w, &p.table, {
-        let p = Rc::downgrade(&p);
-        move || {
-            if let Some(p) = p.upgrade() {
-                p.fill();
-            }
-        }
-    });
-    w.on_open_link(|link| {
-        crate::shell::open_url(&link);
-    });
-    p.fill();
-    if p.window.show().is_ok() {
-        crate::add::center(&p.window, 650.0, 500.0);
-    }
-    TRANSLATORS_OPEN.with(|o| *o.borrow_mut() = Some(p));
-}
-
-fn close_translators() {
-    if let Some(p) = TRANSLATORS_OPEN.with(|o| o.borrow_mut().take()) {
-        let _ = p.window.hide();
-    }
 }
 
 struct LibrariesPage {
@@ -389,7 +236,6 @@ macro_rules! frame {
         }
     };
 }
-frame!(TranslatorsWindow);
 frame!(LibrariesWindow);
 
 fn wire_frame<W: Frame>(weak: slint::Weak<W>, w: &W, close: fn()) {
@@ -421,18 +267,6 @@ fn wire_frame<W: Frame>(weak: slint::Weak<W>, w: &W, close: fn()) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::collections::BTreeMap;
-
-    #[test]
-    fn every_translated_language_has_a_name() {
-        let map: BTreeMap<String, Vec<TranslatorEntry>> =
-            serde_json::from_str(TRANSLATORS).expect("translators.json");
-        for locale in map.keys() {
-            assert_ne!(language_name(locale).0, "", "{locale}");
-        }
-        assert_eq!(language_name("es-ES"), ("Español", "Spanish"));
-        assert_eq!(language_name("pt-BR").1, "Brazilian Portuguese");
-    }
 
     #[test]
     fn libraries_list_parses_and_splits_licenses() {
@@ -445,37 +279,11 @@ mod tests {
         assert_eq!(l.licenses(), ["MIT", "Apache-2.0", "Unicode-3.0"]);
     }
 
-    /// Both windows as they open, with the pointer: 32 px of title bar, the header under it.
+    /// The window as it opens, with the pointer: 32 px of title bar, the header under it.
     #[test]
     fn the_columns_sort_and_resize() {
         use crate::table::pointer::{click, drag};
-        use slint::Model;
         i_slint_backend_testing::init_no_event_loop();
-        open_translators();
-        let p = TRANSLATORS_OPEN.with(|o| o.borrow().clone()).unwrap();
-        let w = p.window.window();
-        w.set_size(slint::LogicalSize::new(650.0, 500.0));
-        let first = || {
-            let row = p.window.get_languages().row_data(0).unwrap();
-            row.locale.to_string()
-        };
-        let unsorted = first();
-        assert_eq!(unsorted, p.languages[0].0);
-        let mut locales: Vec<String> = p.languages.iter().map(|l| l.0.clone()).collect();
-        locales.sort();
-        // The language column runs from 24 to 224, its handle in the last 16.
-        click(w, 100.0, 48.0);
-        assert_eq!(&first(), locales.last().unwrap());
-        click(w, 100.0, 48.0);
-        assert_eq!(first(), locales[0]);
-        drag(w, (214.0, 48.0), (264.0, 48.0));
-        assert_eq!(p.table.borrow().width("language"), 250.0);
-        assert_eq!(first(), locales[0]);
-        // The translators do not sort.
-        click(w, 400.0, 48.0);
-        assert_eq!(first(), locales[0]);
-        close_translators();
-
         open_libraries();
         let p = LIBRARIES_OPEN.with(|o| o.borrow().clone()).unwrap();
         let w = p.window.window();

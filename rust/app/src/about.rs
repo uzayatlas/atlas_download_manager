@@ -82,7 +82,6 @@ pub fn open() {
         crate::shell::open_url(url);
     });
     w.on_show_libraries(crate::credits::open_libraries);
-    w.on_show_translators(crate::credits::open_translators);
     if w.show().is_ok() {
         crate::add::center(&w, 600.0, 310.0);
     }

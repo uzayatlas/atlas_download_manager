@@ -113,12 +113,6 @@ pub const CHECKSUMS: &[Cell] = &[
     Cell::new("saved_checksum", "saved_checksum", 150.0, (100.0, 1000.0)).unsorted(),
 ];
 
-/// `TranslatorsCells.all()`. `ui/credits.slint` reads them by their place here.
-pub const TRANSLATORS: &[Cell] = &[
-    Cell::new("language", "language", 200.0, (100.0, 1000.0)),
-    Cell::new("translators", "translators", 350.0, (100.0, 1000.0)).unsorted(),
-];
-
 /// `LibraryCells.all()`. `ui/credits.slint` reads them by their place here.
 pub const LIBRARIES: &[Cell] = &[
     Cell::new("Name", "name", 250.0, (100.0, 1000.0)),

@@ -74,7 +74,6 @@ windows!(
     QueuesWindow,
     SettingsWindow,
     SolutionsWindow,
-    TranslatorsWindow,
     UpdateWindow,
 );
 

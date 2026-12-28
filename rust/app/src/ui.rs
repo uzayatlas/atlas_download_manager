@@ -43,7 +43,7 @@ slint::slint! {
     export { EditDownloadWindow } from "ui/edit.slint";
     export { ChecksumWindow, ChecksumRow } from "ui/checksum.slint";
     export { QrWindow } from "ui/qr.slint";
-    export { TranslatorsWindow, LibrariesWindow, LanguageLine, Translator, LibraryLine, LinkPart } from "ui/credits.slint";
+    export { LibrariesWindow, LibraryLine, LinkPart } from "ui/credits.slint";
     export { Columns, Column } from "ui/table.slint";
     export { T, Theme } from "ui/widgets.slint";
 }
@@ -605,12 +605,6 @@ fn top_menu(index: i32, can_stop_all: bool) -> Vec<MenuEntry> {
                 "licenses",
                 crate::tr::t("view_the_open_source_licenses"),
                 Some(("OpenSource", true)),
-                "",
-            ),
-            entry(
-                "translators",
-                crate::tr::t("meet_the_translators"),
-                Some(("Language", true)),
                 "",
             ),
             separator(),
@@ -1876,8 +1870,6 @@ pub fn run(
                 crate::about::open();
             } else if id == "licenses" {
                 crate::credits::open_libraries();
-            } else if id == "translators" {
-                crate::credits::open_translators();
             } else if let Some(url) = crate::about::links::for_menu(&id) {
                 crate::shell::open_url(url);
             } else if id == "per-host-settings" {

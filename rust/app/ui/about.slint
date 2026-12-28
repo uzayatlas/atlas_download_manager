@@ -1,7 +1,7 @@
 // `AboutDialog` (600 x 310, not resizable, no minimize or maximize, the info icon in the title
 // bar) with `AboutPage`: three blurred color spots behind; on the left (250 px) the app icon,
 // name and version, "developed with love", Bağış Yap and the website; a 1 px line; on the right
-// the credit items (source code, open source licenses, translators) and below them the social
+// the credit items (source code, open source licenses) and below them the social
 // buttons with tooltips.
 
 import { Theme, Icon, T } from "widgets.slint";
@@ -90,7 +90,6 @@ export component AboutWindow inherits Window {
     // `URLOpener.openUrl` for: website, source.
     callback open-link(string);
     callback show-libraries();
-    callback show-translators();
 
     // The social button under the pointer (-1: none) and whether its tooltip shows.
     property <int> hover-index: -1;
@@ -268,12 +267,6 @@ export component AboutWindow inherits Window {
                             title: T.s("powered_by_open_source_software");
                             description: T.s("view_the_open_source_licenses");
                             clicked => { root.show-libraries(); }
-                        }
-                        CreditItem {
-                            icon: @image-url("icons/Language.svg");
-                            title: T.s("localized_by_translators");
-                            description: T.s("meet_the_translators");
-                            clicked => { root.show-translators(); }
                         }
                     }
                 }
