@@ -35,11 +35,25 @@ const FFMPEG = {
   sha256: "19bcd5be9beb28c6dc9574bf9305c69132b265c23105ad576f5e7e4e95d4883f",
 };
 
-async function get({ url, sha256 }) {
-  console.log(`getting ${url}`);
+async function download(url) {
   const answer = await fetch(url);
   if (!answer.ok) throw new Error(`${answer.status} for ${url}`);
-  const bytes = Buffer.from(await answer.arrayBuffer());
+  return Buffer.from(await answer.arrayBuffer());
+}
+
+async function get({ url, sha256 }) {
+  let bytes;
+  // A server that is busy for a moment must not end a release build.
+  for (let tries = 1; !bytes; tries++) {
+    console.log(`getting ${url}`);
+    try {
+      bytes = await download(url);
+    } catch (e) {
+      if (tries === 5) throw e;
+      console.log(`${e.message}, again in ${tries * 5} s`);
+      await new Promise((done) => setTimeout(done, tries * 5000));
+    }
+  }
   const found = createHash("sha256").update(bytes).digest("hex");
   if (found !== sha256) throw new Error(`wrong SHA-256 for ${url}: ${found}`);
   return bytes;
