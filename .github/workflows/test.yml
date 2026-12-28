@@ -1,0 +1,23 @@
+# Runs the tests on a clean computer. The release files are built and published by
+# rust/app/package/release.mjs, so nobody waits for this.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        crate: [rust/engine, rust/app]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --release --locked --manifest-path ${{ matrix.crate }}/Cargo.toml
