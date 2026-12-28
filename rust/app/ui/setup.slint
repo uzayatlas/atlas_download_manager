@@ -1,0 +1,242 @@
+// The window of the Windows installer and uninstaller (`setup.rs`): 640 x 420, glass, a page at a
+// time. The installer file runs this program with it and does the work itself, silently.
+
+import { Theme, Icon, Switch, T } from "widgets.slint";
+import { DialogTitleBar, ActionButton, Field } from "add.slint";
+
+export enum SetupPage { welcome, location, installing, done, failed, remove, removing, removed }
+
+component Heading inherits Text {
+    horizontal-alignment: center;
+    font-size: 22px;
+    font-weight: 700;
+    wrap: word-wrap;
+    color: Theme.on-background;
+}
+
+component Note inherits Text {
+    horizontal-alignment: center;
+    font-size: 13px;
+    wrap: word-wrap;
+    color: Theme.on-background.with-alpha(0.7);
+}
+
+component Option inherits Rectangle {
+    in property <string> text;
+    in-out property <bool> checked;
+    height: 40px;
+    border-radius: Theme.card;
+    border-width: 1px;
+    border-color: Theme.rim;
+    background: Theme.bubble;
+    TouchArea { clicked => { root.checked = !root.checked; } }
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 10px;
+        spacing: 8px;
+        Text { layout-order: T.rtl ? -10000 : 0;
+            horizontal-stretch: 1;
+            horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+            text: root.text;
+            overflow: elide;
+            vertical-alignment: center;
+            font-size: 13px;
+            color: Theme.on-background;
+        }
+        Switch { layout-order: T.rtl ? -20000 : 0;
+            cross-axis-self-alignment: center;
+            checked <=> root.checked;
+        }
+    }
+}
+
+export component SetupWindow inherits Window {
+    default-font-family: T.font;
+    title: root.removes ? T.s("uninstall_title") : T.s("setup_title");
+    icon: @image-url("icons/AppIcon.svg");
+    no-frame: true;
+    width: 640px;
+    height: 420px;
+    background: Theme.window;
+    default-font-size: Theme.base;
+
+    in-out property <SetupPage> page;
+    in-out property <string> folder;
+    in property <string> folder-error;
+    in property <string> required;
+    in property <string> free;
+    in-out property <bool> desktop: true;
+    in-out property <bool> start-menu: true;
+    in-out property <bool> data;
+    in property <float> progress;
+    // The step of the dots under the installer's pages.
+    property <int> step: page == SetupPage.welcome ? 0 : page == SetupPage.location ? 1 : page == SetupPage.installing ? 2 : 3;
+    property <bool> busy: page == SetupPage.installing || page == SetupPage.removing;
+    property <bool> removes: page == SetupPage.remove || page == SetupPage.removing || page == SetupPage.removed;
+    callback browse();
+    callback folder-edited();
+    callback install();
+    callback remove();
+    callback launch();
+    callback dismiss();
+    callback drag();
+    callback minimize();
+
+    FocusScope {
+        key-pressed(e) => {
+            if e.text == Key.Escape && !root.busy {
+                root.dismiss();
+                return accept;
+            }
+            reject
+        }
+    }
+    VerticalLayout {
+        DialogTitleBar {
+            title: root.title;
+            can-maximize: false;
+            drag => { root.drag(); }
+            minimize => { root.minimize(); }
+            close => { if (!root.busy) { root.dismiss(); } }
+        }
+        VerticalLayout {
+            vertical-stretch: 1;
+            padding-left: 56px;
+            padding-right: 56px;
+            padding-bottom: 20px;
+            VerticalLayout {
+                vertical-stretch: 1;
+                alignment: center;
+                spacing: 14px;
+                if root.page != SetupPage.location: Rectangle {
+                    height: 104px;
+                    Rectangle {
+                        width: 96px;
+                        height: 96px;
+                        border-radius: 24px;
+                        border-width: 1px;
+                        border-color: Theme.rim;
+                        background: Theme.bubble;
+                        Image {
+                            source: @image-url("icons/AppIcon.svg");
+                            width: 60px;
+                            height: 60px;
+                        }
+                    }
+                }
+                if root.page == SetupPage.welcome: Heading { text: T.s("setup_welcome"); }
+                if root.page == SetupPage.welcome: Note { text: T.s("setup_welcome_text"); }
+                if root.page == SetupPage.welcome: Note { text: T.s("setup_license"); font-size: 12px; opacity: 0.8; }
+
+                if root.page == SetupPage.location: Heading { text: T.s("setup_location"); }
+                if root.page == SetupPage.location: Note { text: T.s("setup_location_text"); }
+                if root.page == SetupPage.location: HorizontalLayout {
+                    spacing: 8px;
+                    Field { layout-order: T.rtl ? -10000 : 0;
+                        horizontal-stretch: 1;
+                        text <=> root.folder;
+                        error: root.folder-error;
+                        edited => { root.folder-edited(); }
+                        accepted => { root.install(); }
+                    }
+                    VerticalLayout { layout-order: T.rtl ? -20000 : 0;
+                        padding-top: 2px;
+                        alignment: start;
+                        ActionButton { text: T.s("setup_browse"); clicked => { root.browse(); } }
+                    }
+                }
+                if root.page == SetupPage.location: HorizontalLayout {
+                    alignment: center;
+                    spacing: 24px;
+                    Note { layout-order: T.rtl ? -10000 : 0; font-size: 12px; text: T.f("setup_required", root.required); }
+                    Note { layout-order: T.rtl ? -20000 : 0; font-size: 12px; text: T.f("setup_free", root.free); }
+                }
+                if root.page == SetupPage.location: Option { text: T.s("setup_desktop"); checked <=> root.desktop; }
+                if root.page == SetupPage.location: Option { text: T.s("setup_start_menu"); checked <=> root.start-menu; }
+
+                if root.busy: Heading { text: root.removes ? T.s("uninstall_removing") : T.s("setup_installing"); }
+                if root.busy: Rectangle {
+                    height: 10px;
+                    border-radius: 5px;
+                    background: Theme.on-background.with-alpha(0.1);
+                    clip: true;
+                    Rectangle {
+                        x: T.rtl ? parent.width - self.width : 0;
+                        width: parent.width * root.progress;
+                        animate width { duration: 250ms; }
+                        border-radius: 5px;
+                        background: @linear-gradient(90deg, Theme.primary 0%, Theme.secondary 100%);
+                    }
+                }
+                if root.busy: Note { text: round(root.progress * 100) + "%"; }
+
+                if root.page == SetupPage.done: Heading { text: T.s("setup_done"); }
+                if root.page == SetupPage.done: Note { text: T.s("setup_done_text"); }
+                if root.page == SetupPage.failed: Heading { text: T.s("setup_failed"); color: Theme.error; }
+                if root.page == SetupPage.failed: Note { text: T.s("setup_failed_text"); }
+                if root.page == SetupPage.remove: Heading { text: T.s("uninstall_title"); }
+                if root.page == SetupPage.remove: Note { text: T.s("uninstall_text"); }
+                if root.page == SetupPage.remove: Option { text: T.s("uninstall_data"); checked <=> root.data; }
+                if root.page == SetupPage.removed: Heading { text: T.s("uninstall_done"); }
+            }
+            Rectangle {
+                height: 32px;
+                HorizontalLayout {
+                    x: T.rtl ? parent.width - self.width : 0;
+                    width: self.preferred-width;
+                    spacing: 6px;
+                    if !root.removes: HorizontalLayout {
+                        spacing: 6px;
+                        for i in 4: Rectangle { layout-order: T.rtl ? -i : i;
+                            cross-axis-self-alignment: center;
+                            width: i == root.step ? 20px : 6px;
+                            animate width { duration: 200ms; }
+                            height: 6px;
+                            border-radius: 3px;
+                            background: i == root.step ? Theme.primary : Theme.on-background.with-alpha(0.25);
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    x: T.rtl ? 0 : parent.width - self.width;
+                    width: self.preferred-width;
+                    spacing: 8px;
+                    if root.page == SetupPage.location || root.page == SetupPage.failed: ActionButton { layout-order: T.rtl ? 10000 : 0;
+                        text: T.s("back");
+                        clicked => { root.page = root.page == SetupPage.failed ? SetupPage.location : SetupPage.welcome; }
+                    }
+                    if root.page == SetupPage.done || root.page == SetupPage.failed || root.page == SetupPage.removed: ActionButton { layout-order: T.rtl ? 10000 : 0;
+                        text: T.s("close");
+                        clicked => { root.dismiss(); }
+                    }
+                    if root.page == SetupPage.remove: ActionButton { layout-order: T.rtl ? 10000 : 0;
+                        text: T.s("cancel");
+                        clicked => { root.dismiss(); }
+                    }
+                    if root.page == SetupPage.welcome: ActionButton {
+                        primary: true;
+                        text: T.s("next");
+                        clicked => { root.page = SetupPage.location; }
+                    }
+                    if root.page == SetupPage.location: ActionButton {
+                        primary: true;
+                        enabled: root.folder-error == "";
+                        text: T.s("setup_install");
+                        clicked => { root.install(); }
+                    }
+                    if root.page == SetupPage.done: ActionButton {
+                        primary: true;
+                        text: T.s("setup_launch");
+                        clicked => { root.launch(); }
+                    }
+                    if root.page == SetupPage.remove: ActionButton {
+                        danger: true;
+                        focused-look: true;
+                        text: T.s("uninstall_remove");
+                        clicked => { root.remove(); }
+                    }
+                }
+            }
+        }
+    }
+}

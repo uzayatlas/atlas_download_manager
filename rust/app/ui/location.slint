@@ -1,0 +1,164 @@
+// `LocationOptionsDialog` (`LocationTextField.kt`): at the pointer, 320 to 460 px wide. The
+// title and a close mark, "remember as default" (only when the folder is not the default
+// one), and the last used folders (`Geçmiş`), each with its remove mark.
+
+import { Theme, Icon, CheckBox, T } from "widgets.slint";
+
+export component LocationWindow inherits Window {
+    default-font-family: T.font;
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    default-font-size: Theme.base;
+    title: T.s("download_location");
+    width: max(320px, min(460px, panel.preferred-width));
+    height: panel.preferred-height;
+
+    in property <[string]> locations;
+    in property <bool> remember-enabled;
+    in-out property <bool> remember;
+    in property <string> remember-text;
+    callback picked(int);
+    callback removed(int);
+    callback remember-toggled(bool);
+    callback dismiss();
+    callback drag();
+
+    FocusScope {
+        key-pressed(e) => {
+            if e.text == Key.Escape {
+                root.dismiss();
+                return accept;
+            }
+            reject
+        }
+    }
+    Rectangle {
+        border-radius: Theme.radius;
+        border-width: 2px;
+        border-color: Theme.on-background.with-alpha(0.1);
+        background: @linear-gradient(160deg, Theme.surface.brighter(0.25) 0%, Theme.surface 45%, Theme.background 100%);
+        clip: true;
+        panel := VerticalLayout {
+            Rectangle {
+                TouchArea {
+                    pointer-event(e) => {
+                        if e.kind == PointerEventKind.down && e.button == PointerEventButton.left {
+                            root.drag();
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    padding-top: 12px;
+                    padding-bottom: 12px;
+                    spacing: 8px;
+                    Text { layout-order: T.rtl ? -10000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                        horizontal-stretch: 1;
+                        text: root.title;
+                        font-size: 14px;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                        color: Theme.on-background;
+                    }
+                    Rectangle { layout-order: T.rtl ? -20000 : 0;
+                        width: 16px;
+                        Icon {
+                            source: @image-url("icons/Clear.svg");
+                            width: 16px;
+                            height: 16px;
+                            opacity: 0.5;
+                        }
+                        TouchArea { clicked => { root.dismiss(); } }
+                    }
+                }
+            }
+            Rectangle { height: 1px; background: Theme.on-background.with-alpha(0.1); }
+            // `LabeledCheckbox`
+            HorizontalLayout {
+                padding: 16px;
+                Rectangle {
+                    min-height: 24px;
+                    HorizontalLayout {
+                        spacing: 8px;
+                        CheckBox { layout-order: T.rtl ? -10000 : 0;
+                            cross-axis-self-alignment: center;
+                            width: 16px;
+                            height: 16px;
+                            enabled: root.remember-enabled;
+                            checked <=> root.remember;
+                            toggled => { root.remember-toggled(self.checked); }
+                        }
+                        Text { layout-order: T.rtl ? -20000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                            horizontal-stretch: 1;
+                            text: root.remember-text;
+                            vertical-alignment: center;
+                            wrap: word-wrap;
+                            color: Theme.on-background.with-alpha(root.remember-enabled ? 1 : 0.5);
+                        }
+                    }
+                    TouchArea {
+                        enabled: root.remember-enabled;
+                        clicked => {
+                            root.remember = !root.remember;
+                            root.remember-toggled(root.remember);
+                        }
+                    }
+                }
+            }
+            if root.locations.length > 0: Rectangle { height: 1px; background: Theme.on-background.with-alpha(0.1); }
+            if root.locations.length > 0: VerticalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                padding-top: 10px;
+                padding-bottom: 10px;
+                Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                    text: T.s("history");
+                    font-weight: 700;
+                    color: Theme.on-background;
+                }
+                Rectangle { height: 6px; }
+                history := Flickable {
+                    height: min(rows.preferred-height, 180px);
+                    content-height: rows.preferred-height;
+                    rows := VerticalLayout {
+                        width: history.width;
+                        for l[i] in root.locations: Rectangle {
+                            border-radius: Theme.radius;
+                            background: row.has-hover ? Theme.hover : transparent;
+                            row := TouchArea { clicked => { root.picked(i); } }
+                            HorizontalLayout {
+                                padding-top: 6px;
+                                padding-bottom: 6px;
+                                padding-left: 4px;
+                                padding-right: 4px;
+                                spacing: 8px;
+                                Text { layout-order: T.rtl ? -10000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                                    horizontal-stretch: 1;
+                                    text: l;
+                                    font-size: 10px;
+                                    wrap: word-wrap;
+                                    overflow: elide;
+                                    max-height: 2 * 14px;
+                                    vertical-alignment: center;
+                                    color: Theme.on-background;
+                                }
+                                Rectangle { layout-order: T.rtl ? -20000 : 0;
+                                    width: 16px;
+                                    Icon {
+                                        source: @image-url("icons/Clear.svg");
+                                        width: 12px;
+                                        height: 12px;
+                                        opacity: 0.5;
+                                    }
+                                    TouchArea { clicked => { root.removed(i); } }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

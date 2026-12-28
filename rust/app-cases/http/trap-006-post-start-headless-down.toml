@@ -1,0 +1,12 @@
+[request]
+method = "POST"
+path = "/start-headless-download"
+body = '{"zebra":1,"apple":2,"10":3,"2":4,"é":5,"Apple":6}'
+
+[request.headers]
+Content-Type = "application/json"
+X-Api-Key = "wrong"
+
+[response]
+status = 401
+optional_headers = []

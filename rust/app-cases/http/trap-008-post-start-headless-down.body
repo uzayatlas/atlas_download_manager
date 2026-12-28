@@ -1,0 +1,1 @@
+Field 'downloadSource' is required for type with serial name 'com.atlasdownloadmanager.integration.model.NewDownloadTask', but it was missing at path: $

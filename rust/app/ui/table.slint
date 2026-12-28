@@ -1,0 +1,461 @@
+// The table of the download list, of the window for several downloads and of the checksum and
+// credit windows (`Table.kt`, `MyStyledHeader.kt`): columns that resize, hide, move and sort. The header, the rows and the
+// menu take every place and width from `Columns.cells`, filled by `src/table.rs`.
+
+import { Theme, Icon, CheckBox, ScrollBar, T } from "widgets.slint";
+
+// A `TableCell` with its state: `x` from the first column's start, `place` in the order of all
+// columns (the hidden ones too), `title` the key of its name.
+export struct Column {
+    id: string,
+    title: string,
+    x: length,
+    width: length,
+    shown: bool,
+    forced: bool,
+    resizable: bool,
+    sortable: bool,
+    place: int,
+}
+
+export global Columns {
+    // Always in the order of the table's cells, so a row reads a column by its number.
+    in property <[Column]> cells;
+    in property <length> total-width;
+    in property <string> sort-cell;
+    in property <bool> sort-descending;
+    // The pointer is on an edge of a column: the wanted width, then the release.
+    callback resized(string, length);
+    callback resize-ended();
+    callback sort(string);
+    callback show-column(string, bool);
+    // From one place of the order to another.
+    callback moved(int, int);
+    callback reset();
+    // `showColumnConfig`: the menu, opened at a point of the window.
+    in-out property <bool> menu-open;
+    in-out property <length> menu-x;
+    in-out property <length> menu-y;
+    public function open-menu(x: length, y: length) {
+        menu-x = x;
+        menu-y = y;
+        menu-open = true;
+    }
+    // `SortIndicatorMode`: 0 none, 1 ascending, 2 descending.
+    public pure function sort-mode(id: string) -> int {
+        return sort-cell != id ? 0 : sort-descending ? 2 : 1;
+    }
+}
+
+// `SortIndicator`: two 6 px marks, the active one at 0.75 alpha, the other at 0.25.
+component SortMarks inherits VerticalLayout {
+    in property <int> mode;
+    alignment: center;
+    width: 6px;
+    Path {
+        width: 6px;
+        height: 6px;
+        viewbox-width: 6;
+        viewbox-height: 6;
+        fill: Theme.on-background.with-alpha(root.mode == 1 ? 0.75 : 0.25);
+        commands: "M 0 5 L 3 1 L 6 5 Z";
+    }
+    Path {
+        width: 6px;
+        height: 6px;
+        viewbox-width: 6;
+        viewbox-height: 6;
+        fill: Theme.on-background.with-alpha(root.mode == 2 ? 0.75 : 0.25);
+        commands: "M 0 1 L 3 5 L 6 1 Z";
+    }
+}
+
+// The place of a column in a row `row-width` wide with 16 px at both ends
+// (`itemHorizontalPadding`), from the right in right to left languages.
+export component Cell inherits Rectangle {
+    in property <Column> at;
+    in property <length> row-width;
+    x: T.rtl ? root.row-width - 16px - root.at.x - self.width : 16px + root.at.x;
+    width: root.at.width;
+    height: 100%;
+    visible: root.at.shown;
+}
+
+// One line of text, 4 px from the sides (`LocalCellPadding`).
+export component TextCell inherits Cell {
+    in property <string> text;
+    in property <color> tint: Theme.on-background;
+    Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+        x: 4px;
+        width: parent.width - 8px;
+        height: 100%;
+        text: root.text;
+        vertical-alignment: center;
+        overflow: elide;
+        color: root.tint;
+        font-size: Theme.base;
+    }
+}
+
+// The check box of a row or of the header. It shows `checked` only: the click asks for the
+// other state and the box follows the selection.
+export component CheckCell inherits Cell {
+    in property <bool> checked;
+    callback toggled(bool);
+    CheckBox {
+        x: T.rtl ? parent.width - self.width - 4px : 4px;
+        checked: root.checked;
+        TouchArea { clicked => { root.toggled(!root.checked); } }
+    }
+}
+
+// A header cell: the marks, 2 px, the name (`MaybeSortableCell`), then the 12 px handle with a
+// 1 px line (`CellResizeHandle`).
+component HeaderCell inherits Cell {
+    in property <float> text-alpha: 1;
+    in property <length> handle: root.at.resizable ? 12px : 0px;
+    TouchArea {
+        enabled: root.at.sortable;
+        x: T.rtl ? 4px + root.handle : 0px;
+        width: root.width - 4px - root.handle;
+        clicked => { Columns.sort(root.at.id); }
+        pointer-event(e) => {
+            if (e.button == PointerEventButton.right && e.kind == PointerEventKind.down) {
+                Columns.open-menu(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+            }
+        }
+    }
+    if root.at.sortable: SortMarks {
+        x: T.rtl ? root.width - 4px - self.width : 4px;
+        height: 100%;
+        mode: Columns.sort-mode(root.at.id);
+    }
+    Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+        x: T.rtl ? 4px + root.handle : root.width - 4px - root.handle - self.width;
+        width: max(0px, root.width - 8px - root.handle - (root.at.sortable ? 8px : 0px));
+        height: 100%;
+        text: T.s(root.at.title);
+        vertical-alignment: center;
+        overflow: elide;
+        color: Theme.on-background.with-alpha(root.text-alpha);
+        font-size: Theme.base;
+    }
+    if root.at.resizable: resizer := TouchArea {
+        // The width and the pointer's place in the window when it was pressed: the handle moves
+        // under the pointer.
+        property <length> start-width;
+        property <length> start-x;
+        x: T.rtl ? 4px : root.width - 4px - self.width;
+        width: root.handle;
+        height: 100%;
+        mouse-cursor: ew-resize;
+        pointer-event(e) => {
+            if (e.button == PointerEventButton.left && e.kind == PointerEventKind.down) {
+                self.start-width = root.at.width;
+                self.start-x = self.absolute-position.x + self.mouse-x;
+            }
+            if ((e.button == PointerEventButton.left && e.kind == PointerEventKind.up) || e.kind == PointerEventKind.cancel) {
+                Columns.resize-ended();
+            }
+            if (e.button == PointerEventButton.right && e.kind == PointerEventKind.down) {
+                Columns.open-menu(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+            }
+        }
+        moved => {
+            Columns.resized(root.at.id, self.start-width
+                + (self.absolute-position.x + self.mouse-x - self.start-x) * (T.rtl ? -1 : 1));
+        }
+        Rectangle {
+            width: 1px;
+            height: 14px;
+            background: Theme.on-background.with-alpha(resizer.has-hover || resizer.pressed ? 0.5 : 0.1);
+            animate background { duration: 150ms; }
+        }
+    }
+}
+
+// The header over the rows (the children, `row-width` wide and `rows-height` high together).
+// Columns wider than the table scroll sideways with their header, with a scroll bar under them;
+// rows that do not fit have one beside them and the header (`TwoDimensionScrollbar`).
+export component Table inherits Rectangle {
+    in property <length> header-height: 30px;
+    in property <length> header-gap;
+    in property <length> rows-height;
+    // The first column is the check box.
+    in property <bool> checkable: true;
+    // `MyStyledTableHeader`: the surface color with a small shadow, the names at 75 %.
+    in property <bool> styled;
+    // The names at 75 % on the window's own color (the parts of a download).
+    in property <bool> bare;
+    in property <bool> all-selected;
+    in property <string> empty-text;
+    callback select-all(bool);
+    // A click on the empty area.
+    callback empty-clicked();
+    out property <length> row-width: max(root.view-width, Columns.total-width + 32px);
+    // Each bar takes 14 px, which may call for the other one.
+    property <length> body-height: root.height - root.header-height - root.header-gap;
+    property <bool> wide: Columns.total-width + 32px > root.width - (root.rows-height > root.body-height ? 14px : 0px);
+    property <length> list-height: max(0px, root.body-height - (root.wide ? 14px : 0px));
+    property <length> lane: root.rows-height > root.list-height ? 14px : 0px;
+    property <length> view-width: root.width - root.lane;
+    property <length> view-x: T.rtl ? root.lane : 0px;
+    property <length> overflow: root.row-width - root.view-width;
+    property <bool> rtl: T.rtl;
+    // How far the user scrolled from the first column, which is at the right end right to left.
+    // A change of the width keeps it.
+    property <length> from-start;
+    function place() {
+        list.content-x = root.rtl
+            ? min(root.from-start, root.overflow) - root.overflow
+            : -min(root.from-start, root.overflow);
+    }
+    function scrolled() {
+        root.from-start = root.rtl ? root.overflow + list.content-x : -list.content-x;
+    }
+    init => { root.place(); }
+    changed rtl => {
+        root.from-start = 0px;
+        root.place();
+    }
+    changed overflow => { root.place(); }
+
+    Rectangle {
+        x: root.view-x;
+        y: 0;
+        width: root.view-width;
+        height: root.header-height;
+        border-radius: Theme.radius;
+        background: root.bare ? transparent : root.styled ? Theme.surface : Theme.header;
+        drop-shadow-blur: root.styled ? 1px : 0px;
+        drop-shadow-color: root.styled ? #00000040 : transparent;
+        clip: true;
+        TouchArea {
+            pointer-event(e) => {
+                if (e.button == PointerEventButton.right && e.kind == PointerEventKind.down) {
+                    Columns.open-menu(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                }
+            }
+            Rectangle {
+                x: list.content-x;
+                width: root.row-width;
+                for c in Columns.cells: HeaderCell {
+                    at: c;
+                    row-width: root.row-width;
+                    visible: c.shown && c.id != "#";
+                    text-alpha: root.styled || root.bare ? 0.75 : 1;
+                }
+                if root.checkable: CheckCell {
+                    at: Columns.cells[0];
+                    row-width: root.row-width;
+                    checked: root.all-selected;
+                    toggled(on) => { root.select-all(on); }
+                }
+            }
+        }
+    }
+    list := Flickable {
+        x: root.view-x;
+        y: root.header-height + root.header-gap;
+        width: root.view-width;
+        height: root.list-height;
+        // A drag on a row takes the downloads along.
+        mouse-drag-pan-enabled: false;
+        flicked => { root.scrolled(); }
+        content-width: root.row-width;
+        content-height: root.rows-height;
+        TouchArea {
+            x: 0;
+            y: 0;
+            width: root.row-width;
+            height: max(list.height, root.rows-height);
+            clicked => { root.empty-clicked(); }
+        }
+        @children
+    }
+    if root.rows-height == 0 && root.empty-text != "": Text {
+        y: list.y + (list.height - self.height) / 2;
+        text: root.empty-text;
+        color: Theme.on-background.with-alpha(0.75);
+        font-size: Theme.base;
+        horizontal-alignment: center;
+    }
+    ScrollBar {
+        x: T.rtl ? 4px : root.width - 10px;
+        y: 0;
+        height: root.height - 4px;
+        offset <=> list.content-y;
+        total: root.rows-height;
+        shown: root.list-height;
+    }
+    // `MultiplatformHorizontalScrollbar`: 6 px with 4 px above and under it.
+    if root.overflow > 0: track := TouchArea {
+        property <length> thumb-width: min(self.width, max(16px, self.width * (root.view-width / root.row-width)));
+        property <length> travel: max(1px, self.width - self.thumb-width);
+        property <length> grab;
+        function to(x: length) {
+            list.content-x = -root.overflow * max(0, min(1, (x - self.grab) / self.travel));
+            root.scrolled();
+        }
+        x: root.view-x;
+        y: root.height - 14px;
+        width: root.view-width;
+        height: 14px;
+        pointer-event(e) => {
+            if (e.button == PointerEventButton.left && e.kind == PointerEventKind.down) {
+                // Beside the thumb: its middle comes to the pointer.
+                self.grab = self.mouse-x >= thumb.x && self.mouse-x <= thumb.x + thumb.width
+                    ? self.mouse-x - thumb.x : self.thumb-width / 2;
+                self.to(self.mouse-x);
+            }
+        }
+        moved => { self.to(self.mouse-x); }
+        thumb := Rectangle {
+            x: track.travel * (-list.content-x / root.overflow);
+            y: 4px;
+            width: track.thumb-width;
+            height: 6px;
+            border-radius: 3px;
+            background: Theme.on-background.with-alpha(track.has-hover || track.pressed ? 0.3 : 0.1);
+            animate background { duration: 300ms; }
+        }
+    }
+}
+
+// `CellConfigItem`: the grip, the check box, the name and the sort marks; 8 px around it.
+component ColumnRow inherits Rectangle {
+    in property <Column> column;
+    callback grip-pressed();
+    // The pointer's place in the window.
+    callback grip-moved(length);
+    height: 36px;
+    HorizontalLayout {
+        padding: 8px;
+        spacing: 8px;
+        Rectangle { layout-order: T.rtl ? -10000 : 0;
+            width: 20px;
+            border-radius: Theme.radius;
+            background: grip.has-hover ? Theme.hover : transparent;
+            Icon { source: @image-url("icons/Grip.svg"); width: 12px; height: 12px; tint: Theme.on-surface; }
+            grip := TouchArea {
+                pointer-event(e) => {
+                    if (e.button == PointerEventButton.left && e.kind == PointerEventKind.down) { root.grip-pressed(); }
+                }
+                moved => { root.grip-moved(self.absolute-position.y + self.mouse-y); }
+            }
+        }
+        Rectangle { layout-order: T.rtl ? -20000 : 0;
+            width: 12px;
+            CheckBox {
+                checked: root.column.shown;
+                enabled: !root.column.forced;
+                TouchArea {
+                    enabled: !root.column.forced;
+                    clicked => { Columns.show-column(root.column.id, !root.column.shown); }
+                }
+            }
+        }
+        Text { layout-order: T.rtl ? -30000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+            horizontal-stretch: 1;
+            text: T.s(root.column.title);
+            vertical-alignment: center;
+            color: Theme.on-surface.with-alpha(root.column.shown && !root.column.forced ? 1 : 0.5);
+            font-size: Theme.base;
+        }
+        Rectangle { layout-order: T.rtl ? -40000 : 0;
+            width: 10px;
+            if root.column.sortable: SortMarks { height: 100%; mode: Columns.sort-mode(root.column.id); }
+            TouchArea {
+                enabled: root.column.sortable;
+                clicked => { Columns.sort(root.column.id); }
+            }
+        }
+    }
+}
+
+// The first and last line of the menu: a 12 px icon and a text.
+component MenuLine inherits HorizontalLayout {
+    in property <image> icon;
+    in property <string> text;
+    height: 32px;
+    padding: 8px;
+    spacing: 8px;
+    alignment: T.rtl ? LayoutAlignment.end : LayoutAlignment.start;
+    Icon { layout-order: T.rtl ? -10000 : 0;
+        cross-axis-self-alignment: center;
+        source: root.icon;
+        width: 12px;
+        height: 12px;
+        tint: Theme.on-surface;
+    }
+    Text { layout-order: T.rtl ? -20000 : 0;
+        text: root.text;
+        vertical-alignment: center;
+        color: Theme.on-surface;
+        font-size: Theme.base;
+    }
+}
+
+// `ShowColumnConfigMenu` at the pointer, over the whole window; a click outside closes it. The
+// grip of a line moves its column, line and all. A low window scrolls the lines.
+export component ColumnsMenu inherits Rectangle {
+    // The place of the column held by its grip.
+    property <int> held;
+    function move-to(to: int) {
+        if (to != root.held) {
+            Columns.moved(root.held, to);
+            root.held = to;
+        }
+    }
+    TouchArea {
+        clicked => { Columns.menu-open = false; }
+        pointer-event(e) => {
+            if (e.button == PointerEventButton.right && e.kind == PointerEventKind.down) {
+                Columns.menu-open = false;
+            }
+        }
+    }
+    box := Rectangle {
+        x: T.rtl
+            ? max(4px, min(root.width - self.width - 4px, Columns.menu-x - self.width < 4px ? Columns.menu-x : Columns.menu-x - self.width))
+            : max(4px, Columns.menu-x + self.width > root.width - 4px ? Columns.menu-x - self.width : Columns.menu-x);
+        // Under the pointer, or as low as it fits: over the pointer there is no room for it.
+        y: max(4px, min(root.height - self.height - 4px, Columns.menu-y));
+        width: max(120px, max(head.preferred-width, max(rows.preferred-width, last.preferred-width)));
+        height: lines.preferred-height;
+        border-radius: Theme.radius;
+        background: Theme.surface;
+        drop-shadow-blur: 24px;
+        drop-shadow-color: #0000007F;
+        // Takes the clicks between the lines.
+        TouchArea { }
+        lines := VerticalLayout {
+            head := MenuLine { icon: @image-url("icons/Settings.svg"); text: T.s("customize_columns"); }
+            Rectangle { height: 1px; background: Theme.on-surface.with-alpha(0.05); }
+            Flickable {
+                height: min(self.content-height, max(36px, root.height - 74px));
+                content-height: Columns.cells.length * 36px;
+                mouse-drag-pan-enabled: false;
+                rows := VerticalLayout {
+                    x: 0;
+                    y: 0;
+                    width: box.width;
+                    for c in Columns.cells: ColumnRow {
+                        layout-order: c.place;
+                        column: c;
+                        grip-pressed => { root.held = c.place; }
+                        grip-moved(y) => {
+                            root.move-to(max(0, min(Columns.cells.length - 1, floor((y - rows.absolute-position.y) / 36px))));
+                        }
+                    }
+                }
+            }
+            Rectangle { height: 1px; background: Theme.on-surface.with-alpha(0.05); }
+            Rectangle {
+                background: reset-area.has-hover ? Theme.hover : transparent;
+                last := MenuLine { icon: @image-url("icons/Undo.svg"); text: T.s("reset"); }
+                reset-area := TouchArea { clicked => { Columns.reset(); } }
+            }
+        }
+    }
+}

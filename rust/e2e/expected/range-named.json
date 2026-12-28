@@ -1,0 +1,9 @@
+{
+  "scenario": "range-named",
+  "status": "AddFailed: java.lang.IllegalArgumentException: name of new download is not valid: file%20name.bin?x=1",
+  "files": [],
+  "source_sha256": "4a4c07edc23b4b3782922eb58c9b399b3d724c2ce09f8c94e1c8a05b2bfa336f",
+  "source_matched": false,
+  "id": null,
+  "db": null
+}

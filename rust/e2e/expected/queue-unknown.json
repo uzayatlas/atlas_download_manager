@@ -1,0 +1,36 @@
+{
+  "scenario": "queue-unknown",
+  "status": "AddFailed: java.lang.IllegalArgumentException: Required value was null.",
+  "files": [],
+  "source_sha256": null,
+  "source_matched": null,
+  "id": null,
+  "db": null,
+  "after_restart": null,
+  "max_active": null,
+  "queues": {
+    "0.json": {
+      "id": 0,
+      "maxConcurrent": 2,
+      "name": "Main",
+      "queueItems": [],
+      "scheduledTimes": {
+        "daysOfWeek": [
+          "MONDAY",
+          "TUESDAY",
+          "WEDNESDAY",
+          "THURSDAY",
+          "FRIDAY",
+          "SATURDAY",
+          "SUNDAY"
+        ],
+        "enabledEndTime": false,
+        "enabledStartTime": false,
+        "endTime": "07:30",
+        "startTime": "02:30"
+      },
+      "stopQueueOnEmpty": false
+    }
+  },
+  "added_downloads": 1
+}

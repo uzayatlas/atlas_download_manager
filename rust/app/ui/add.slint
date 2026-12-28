@@ -1,0 +1,901 @@
+// The new download windows, drawn after the Kotlin ones: `EnterNewURLPage` (400 x 150) and
+// `AddDownloadPage` (500 x 265, always on top). Sizes come from the Kotlin windows at 100 %.
+
+import { Theme, ScrollBar, Icon, WindowButton, CheckBox, T } from "widgets.slint";
+
+export struct Choice {
+    id: int,
+    name: string,
+    icon: image,
+}
+
+// `CustomWindow`'s title bar in a dialog: the app icon after 16 px, the title, the window
+// buttons; 32 px high.
+export component DialogTitleBar inherits Rectangle {
+    in property <string> title;
+    in property <bool> can-maximize: true;
+    in property <bool> can-minimize: true;
+    // `WindowIcon`: another icon than the app icon, drawn untinted as `TitleBarShared` does.
+    in property <image> title-icon;
+    in property <bool> has-title-icon;
+    callback drag();
+    callback minimize();
+    callback maximize();
+    callback close();
+    height: 32px;
+    TouchArea {
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) {
+                root.drag();
+            }
+        }
+    }
+    HorizontalLayout { // ltr: the title bar keeps its direction (`WithTitleBarDirection`).
+        padding-left: 16px;
+        spacing: 8px;
+        if !root.has-title-icon: Image {
+            y: (parent.height - self.height) / 2;
+            source: @image-url("icons/AppIcon.svg");
+            width: 16px;
+            height: 16px;
+        }
+        if root.has-title-icon: Image {
+            y: (parent.height - self.height) / 2;
+            source: root.title-icon;
+            width: 16px;
+            height: 16px;
+        }
+        Text {
+            text: root.title;
+            vertical-alignment: center;
+            color: Theme.on-background;
+            font-size: Theme.base;
+        }
+        Rectangle { horizontal-stretch: 1; }
+        HorizontalLayout {
+            spacing: 0;
+            if root.can-minimize: WindowButton { height: 32px; icon: @image-url("icons/WindowMinimize.svg"); clicked => { root.minimize(); } }
+            if root.can-maximize: WindowButton { height: 32px; icon: @image-url("icons/WindowMaximize.svg"); clicked => { root.maximize(); } }
+            WindowButton { height: 32px; icon: @image-url("icons/WindowClose.svg"); danger: true; clicked => { root.close(); } }
+        }
+    }
+}
+
+// `MyTextField` in `MyTextFieldWithIcons`: 32 px, half the surface color, a 10 % border that
+// turns primary with focus, 6 px corners, the text padded 8 px; `@children` are the icons at
+// the end. `error` is drawn below in the error color (`errorText`).
+export component Field inherits VerticalLayout {
+    in-out property <string> text;
+    in property <string> placeholder;
+    in property <string> error;
+    in property <image> start-icon;
+    in property <bool> has-start-icon;
+    in property <bool> enabled: true;
+    callback edited(string);
+    callback accepted();
+    forward-focus: input;
+    spacing: 0;
+    Rectangle {
+        height: 32px;
+        border-radius: Theme.radius;
+        border-width: 1px;
+        border-color: input.has-focus ? Theme.primary : Theme.rim;
+        background: Theme.on-background.with-alpha(0.06);
+        opacity: root.enabled ? 1 : 0.5;
+        HorizontalLayout {
+            if root.has-start-icon: Rectangle { layout-order: T.rtl ? 20000 : 0;
+                width: 32px;
+                Icon { source: root.start-icon; tint: Theme.on-surface; }
+            }
+            Rectangle { layout-order: T.rtl ? 10000 : 0;
+                horizontal-stretch: 1;
+                clip: true;
+                Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                    x: T.rtl ? parent.width - self.width - 8px : 8px;
+                    visible: input.text == "";
+                    text: root.placeholder;
+                    color: Theme.on-surface.with-alpha(0.5);
+                    font-size: Theme.base;
+                    vertical-alignment: center;
+                    height: parent.height;
+                }
+                input := TextInput { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                    x: T.rtl ? parent.width - self.width - 8px : 8px;
+                    width: parent.width - 16px;
+                    height: parent.height;
+                    text <=> root.text;
+                    enabled: root.enabled;
+                    single-line: true;
+                    vertical-alignment: center;
+                    color: Theme.on-surface;
+                    font-size: Theme.base;
+                    selection-background-color: Theme.primary.with-alpha(0.4);
+                    edited => { root.edited(self.text); }
+                    accepted => { root.accepted(); }
+                }
+            }
+            @children
+        }
+    }
+    if root.error != "": HorizontalLayout {
+        padding-left: T.rtl ? 0px : 4px; padding-right: T.rtl ? 4px : 0px;
+        padding-bottom: 4px;
+        Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+            text: root.error;
+            color: Theme.error;
+            font-size: Theme.small - 1px;
+            wrap: word-wrap;
+        }
+    }
+}
+
+// `MyTextFieldIcon`: a 16 px icon with 8 px on each side.
+export component FieldIcon inherits Rectangle {
+    in property <image> icon;
+    in property <bool> enabled: true;
+    callback clicked();
+    width: 32px;
+    Icon {
+        source: root.icon;
+        tint: Theme.on-surface;
+        opacity: area.has-hover ? 1 : 0.8;
+    }
+    area := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// `ActionButton`: 28 px, padding 6 x 24, the surface color, a 10 % border, 6 px corners;
+// half alpha when disabled. `primary`: `PrimaryMainActionButton`, the primary to secondary
+// gradient as border and at 30 % as background.
+export component ActionButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> enabled: true;
+    in property <bool> primary;
+    // `end`: a 12 px icon 4 px after the text (the downloader choice).
+    in property <image> end-icon;
+    in property <bool> has-end-icon;
+    // `contentColor` and `focusedBorderColor` of the error color (the delete prompt).
+    in property <bool> danger;
+    // Drawn as focused (`focusRequester` at open): the border in the focus color.
+    in property <bool> focused-look;
+    callback clicked();
+    min-width: label.preferred-width + 48px + (root.has-end-icon ? 16px : 0px);
+    height: 28px;
+    border-radius: self.height / 2;
+    border-width: 1px;
+    border-color: root.focused-look ? (root.danger ? Theme.error : Theme.primary) : root.primary ? white.with-alpha(0.25) : Theme.rim;
+    background: root.primary
+        ? (area.has-hover ? Theme.accent-hover : Theme.accent)
+        : area.has-hover && root.enabled ? Theme.bubble-hover : Theme.bubble;
+    HorizontalLayout {
+        alignment: center;
+        spacing: 4px;
+        opacity: root.enabled ? 1 : 0.5;
+        label := Text { layout-order: T.rtl ? -10000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+            text: root.text;
+            vertical-alignment: center;
+            color: root.danger ? Theme.error : root.primary ? white : Theme.on-background;
+            font-size: Theme.base;
+        }
+        if root.has-end-icon: Icon { layout-order: T.rtl ? -20000 : 0;
+            cross-axis-self-alignment: center;
+            source: root.end-icon;
+            width: 12px;
+            height: 12px;
+        }
+    }
+    area := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+}
+
+// `IconActionButton`: 28 x 28, a 16 px icon, the surface color, a 10 % border, 6 px corners.
+// `tooltip`, when set, shows after 500 ms of hover above the button (`Tooltip`,
+// `TooltipPopup`: at most 240 px wide, padded 8, the surface color, a 1 px 10 % border, 6 px
+// corners, a 4 px shadow).
+export component IconButton inherits Rectangle {
+    in property <image> icon;
+    in property <bool> enabled: true;
+    in property <bool> active;
+    in property <color> tint: Theme.on-background;
+    in property <string> tooltip;
+    callback clicked();
+    // The pointer left the place of the press by 8 px, once a press.
+    callback dragged();
+    width: 28px;
+    height: 28px;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: root.active ? Theme.primary : Theme.rim;
+    background: area.has-hover && root.enabled ? Theme.bubble-hover : Theme.bubble;
+    opacity: root.enabled ? 1 : 0.5;
+    Icon { source: root.icon; tint: root.tint; }
+    area := TouchArea {
+        property <bool> dragging;
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+        moved => {
+            if (!self.dragging && (abs(self.mouse-x - self.pressed-x) > 8px || abs(self.mouse-y - self.pressed-y) > 8px)) {
+                self.dragging = true;
+                root.dragged();
+            }
+        }
+        changed pressed => { self.dragging = false; }
+        changed has-hover => {
+            if !self.has-hover {
+                tip.close();
+            }
+        }
+    }
+    Timer {
+        interval: 500ms;
+        running: area.has-hover && root.tooltip != "";
+        triggered => {
+            self.running = false;
+            tip.show();
+        }
+    }
+    tip := PopupWindow {
+        close-policy: no-auto-close;
+        property <length> w: min(240px, tip-text.preferred-width + 16px);
+        width: self.w;
+        height: tip-text.preferred-height + 16px;
+        x: (root.width - self.w) / 2;
+        y: -self.height - 4px;
+        Rectangle {
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: Theme.on-surface.with-alpha(0.1);
+            background: Theme.surface;
+            drop-shadow-blur: 4px;
+            drop-shadow-color: #00000066;
+            tip-text := Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                x: T.rtl ? parent.width - self.width - 8px : 8px;
+                y: 8px;
+                width: parent.width - 16px;
+                text: root.tooltip;
+                font-size: Theme.base;
+                color: Theme.on-surface;
+                wrap: word-wrap;
+            }
+        }
+    }
+}
+
+// A list that opens under a field (`DialogDropDown`): rows of 32 px, the surface color.
+export component DropList inherits Rectangle {
+    in property <[Choice]> items;
+    in property <bool> removable;
+    callback picked(int);
+    callback removed(int);
+    background: Theme.surface;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: Theme.on-background.with-alpha(0.1);
+    drop-shadow-blur: 16px;
+    drop-shadow-color: #00000080;
+    clip: true;
+    TouchArea { }
+    Flickable {
+        content-height: list.preferred-height;
+        list := VerticalLayout {
+            for item[i] in root.items: Rectangle {
+                height: 32px;
+                background: row.has-hover ? Theme.hover : transparent;
+                row := TouchArea { clicked => { root.picked(i); } }
+                HorizontalLayout {
+                    padding-left: T.rtl ? 4px : 8px;
+                    padding-right: T.rtl ? 8px : 4px;
+                    spacing: 8px;
+                    if item.icon.width > 0: Icon { layout-order: T.rtl ? -10000 : 0;
+                        cross-axis-self-alignment: center;
+                        source: item.icon;
+                        tint: Theme.on-surface;
+                    }
+                    Text { layout-order: T.rtl ? -20000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                        horizontal-stretch: 1;
+                        text: item.name;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        color: Theme.on-surface;
+                        font-size: Theme.base;
+                    }
+                    if root.removable: Rectangle { layout-order: T.rtl ? -30000 : 0;
+                        width: 24px;
+                        Icon {
+                            source: @image-url("icons/Clear.svg");
+                            width: 12px;
+                            height: 12px;
+                            tint: Theme.on-surface;
+                            opacity: remove.has-hover ? 1 : 0.6;
+                        }
+                        remove := TouchArea { clicked => { root.removed(i); } }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// `SelectQueue`: Kotlin opens it as a 250 x 210 window at the pointer; here a panel over the
+// window. Kuyruksuz then the queues; Rust sets the last choice.
+export component QueuePanel inherits Rectangle {
+    in property <[Choice]> queues;
+    in-out property <int> queue-index;
+    in-out property <bool> start-queue;
+    in-out property <bool> remember-queue;
+    callback dismiss();
+    callback confirmed(int, bool, bool);
+    background: #00000060;
+    TouchArea { clicked => { root.dismiss(); } }
+    Rectangle {
+        width: 250px;
+        height: min(210px, root.height - 16px);
+        border-radius: Theme.radius;
+        border-width: 2px;
+        border-color: Theme.on-background.with-alpha(0.1);
+        background: @linear-gradient(160deg, Theme.surface.brighter(0.25) 0%, Theme.surface 45%, Theme.background 100%);
+        TouchArea { }
+        VerticalLayout {
+            padding: 2px;
+            Text {
+                text: T.s("select_queue");
+                horizontal-alignment: center;
+                height: 32px;
+                vertical-alignment: center;
+                color: Theme.on-background;
+            }
+            Rectangle { height: 1px; background: Theme.on-background.with-alpha(0.1); }
+            queue-view := Flickable {
+                mouse-drag-pan-enabled: false;
+                vertical-stretch: 1;
+                // Takes what is left of the 210 px.
+                preferred-height: 1000px;
+                content-height: queue-list.preferred-height;
+                queue-list := VerticalLayout {
+                    for q[i] in root.queues: Rectangle {
+                        height: 28px;
+                        background: i == root.queue-index ? Theme.primary.with-alpha(0.2) : pick-queue.has-hover ? Theme.hover : transparent;
+                        pick-queue := TouchArea { clicked => { root.queue-index = i; } }
+                        Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                            x: T.rtl ? parent.width - self.width - 12px : 12px;
+                            text: q.name;
+                            vertical-alignment: center;
+                            color: Theme.on-background;
+                        }
+                    }
+                }
+                ScrollBar {
+                    x: T.rtl ? 0px : queue-view.width - 6px;
+                    y: -queue-view.content-y;
+                    height: queue-view.height;
+                    offset <=> queue-view.content-y;
+                    total: queue-view.content-height;
+                    shown: queue-view.height;
+                }
+            }
+            Rectangle { height: 1px; background: Theme.on-background.with-alpha(0.1); }
+            HorizontalLayout {
+                padding-left: 8px;
+                padding-right: 8px;
+                padding-top: 4px;
+                padding-bottom: 4px;
+                spacing: 4px;
+                HorizontalLayout { layout-order: T.rtl ? -10000 : 0;
+                    spacing: 4px;
+                    opacity: root.queue-index > 0 ? 1 : 0.5;
+                    CheckBox { layout-order: T.rtl ? -10000 : 0;
+                        cross-axis-self-alignment: center;
+                        checked <=> root.start-queue;
+                    }
+                    Text { layout-order: T.rtl ? -20000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; text: T.s("start_queue"); vertical-alignment: center; color: Theme.on-background; }
+                }
+                Rectangle { layout-order: T.rtl ? -20000 : 0; width: 8px; }
+                HorizontalLayout { layout-order: T.rtl ? -30000 : 0;
+                    spacing: 4px;
+                    CheckBox { layout-order: T.rtl ? -10000 : 0;
+                        cross-axis-self-alignment: center;
+                        checked <=> root.remember-queue;
+                    }
+                    Text { layout-order: T.rtl ? -20000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; text: T.s("remember_this"); vertical-alignment: center; color: Theme.on-background; }
+                }
+            }
+            HorizontalLayout {
+                padding-left: 8px;
+                padding-right: 8px;
+                padding-bottom: 6px;
+                ActionButton {
+                    horizontal-stretch: 1;
+                    text: T.s("ok");
+                    clicked => {
+                        root.confirmed(root.queue-index, root.start-queue && root.queue-index > 0, root.remember-queue);
+                    }
+                }
+            }
+        }
+    }
+}
+
+// `EnterNewURLPage`: the link field, then a bar with the downloader choice, Tamam and İptal.
+export component EnterUrlWindow inherits Window {
+    default-font-family: T.font;
+    title: T.s("new_download");
+    icon: @image-url("icons/AppIcon.svg");
+    no-frame: true;
+    width: 400px;
+    height: 150px;
+    background: Theme.window;
+    default-font-size: Theme.base;
+    in-out property <string> link;
+    in property <string> downloader-text: T.s("auto");
+    // `possibleValues`: Otomatik (with the best one in brackets), HTTP, HLS.
+    in property <[Choice]> downloaders;
+    property <bool> choosing;
+    callback downloader-picked(int);
+    in property <bool> can-add;
+    callback link-edited(string);
+    callback paste();
+    callback ok();
+    callback cancel();
+    callback drag();
+    callback minimize();
+    callback select-all();
+    forward-focus: field;
+    VerticalLayout {
+        DialogTitleBar {
+            title: root.title;
+            drag => { root.drag(); }
+            minimize => { root.minimize(); }
+            close => { root.cancel(); }
+        }
+        VerticalLayout {
+            padding-top: 8px;
+            padding-left: 16px;
+            padding-right: 16px;
+            field := Field {
+                text <=> root.link;
+                placeholder: T.s("download_link");
+                has-start-icon: true;
+                start-icon: @image-url("icons/AddLink.svg");
+                edited(t) => { root.link-edited(t); }
+                accepted => { if (root.can-add) { root.ok(); } }
+                FieldIcon { layout-order: T.rtl ? -1 : 0; icon: @image-url("icons/Clipboard.svg"); clicked => { root.paste(); } }
+            }
+        }
+        Rectangle { vertical-stretch: 1; }
+        Rectangle { height: 1px; background: Theme.on-background.with-alpha(0.15); }
+        Rectangle {
+            background: Theme.surface.with-alpha(0.5);
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                padding-top: 8px;
+                padding-bottom: 8px;
+                spacing: 8px;
+                chooser := ActionButton { layout-order: T.rtl ? -10000 : 0;
+                    text: root.downloader-text;
+                    has-end-icon: true;
+                    end-icon: @image-url("icons/Down.svg");
+                    clicked => { root.choosing = !root.choosing; }
+                }
+                Rectangle { layout-order: T.rtl ? -20000 : 0; horizontal-stretch: 1; }
+                ActionButton { layout-order: T.rtl ? -30000 : 0; text: T.s("ok"); enabled: root.can-add; clicked => { root.ok(); } }
+                ActionButton { layout-order: T.rtl ? -40000 : 0; text: T.s("cancel"); clicked => { root.cancel(); } }
+            }
+        }
+    }
+    // Kotlin opens the choice as a small window at the pointer; here it opens over the button.
+    if root.choosing: Rectangle {
+        TouchArea { clicked => { root.choosing = false; } }
+        DropList {
+            x: chooser.absolute-position.x - root.absolute-position.x;
+            width: max(chooser.width, 140px);
+            height: root.downloaders.length * 32px + 2px;
+            y: chooser.absolute-position.y - root.absolute-position.y - self.height - 4px;
+            items: root.downloaders;
+            picked(i) => {
+                root.choosing = false;
+                root.downloader-picked(i);
+            }
+        }
+    }
+}
+
+// `AddDownloadPage`: the link, then the category, the folder and the name with the file type,
+// size and resume support beside them, then Ekle, İndir and İptal.
+export component AddDownloadWindow inherits Window {
+    default-font-family: T.font;
+    title: T.s("add_download");
+    icon: @image-url("icons/AppIcon.svg");
+    no-frame: true;
+    always-on-top: true;
+    min-width: 500px;
+    min-height: 265px;
+    preferred-width: 500px;
+    preferred-height: 265px;
+    background: Theme.window;
+    default-font-size: Theme.base;
+
+    in-out property <string> link;
+    in-out property <string> folder;
+    in-out property <string> name;
+    in property <string> folder-error;
+    in property <string> name-error;
+    in-out property <bool> use-category;
+    in property <[Choice]> categories;
+    in property <int> category-index: -1;
+    // The link check: `loading`, then the file icon and size (`checked`) or a question mark;
+    // `resume`: 0 nothing, 1 resumable, 2 not.
+    in property <bool> loading;
+    in property <bool> checked;
+    in property <image> file-icon;
+    in property <string> size-text;
+    in property <int> resume;
+    in property <bool> needs-auth;
+    in property <bool> has-error;
+    // `reason.title` of the last check: the error button's tooltip.
+    in property <string> error-title;
+    in property <bool> can-add;
+    // A download with this file exists and no strategy is chosen: Çözüm önerilerini gör.
+    in property <bool> duplicate;
+    in property <bool> show-open-file;
+    in property <bool> strategy-chosen;
+    // 0 none, 1 numbered, 2 override.
+    in property <int> strategy;
+    property <bool> category-open;
+    // `ShowAddToQueueDialog` (Ekle): Kuyruksuz then the queues; Rust sets the last choice.
+    in property <[Choice]> queues;
+    in-out property <int> queue-index;
+    in-out property <bool> start-queue;
+    in-out property <bool> remember-queue;
+    in-out property <bool> queue-open;
+
+    callback link-edited(string);
+    callback folder-edited(string);
+    callback name-edited(string);
+    callback use-category-changed(bool);
+    callback category-picked(int);
+    callback add-category();
+    callback pick-folder();
+    // The down mark of the folder field: `LocationOptionsDialog`.
+    callback location-options();
+    callback paste();
+    callback refresh();
+    in property <bool> settings-open;
+    callback settings();
+    callback error-info();
+    callback add();
+    callback download();
+    callback cancel();
+    callback open-file();
+    callback show-solutions();
+    callback queue-confirmed(int, bool, bool);
+    callback drag();
+    callback minimize();
+    callback maximize();
+
+    VerticalLayout {
+        DialogTitleBar {
+            title: root.title;
+            drag => { root.drag(); }
+            minimize => { root.minimize(); }
+            maximize => { root.maximize(); }
+            close => { root.cancel(); }
+        }
+        VerticalLayout {
+            padding-left: 32px;
+            padding-right: 32px;
+            padding-top: 8px;
+            padding-bottom: 16px;
+            spacing: 0;
+            Field {
+                text <=> root.link;
+                placeholder: T.s("download_link");
+                edited(t) => { root.link-edited(t); }
+                FieldIcon { layout-order: T.rtl ? -1 : 0; icon: @image-url("icons/Clipboard.svg"); clicked => { root.paste(); } }
+            }
+            // A grid, not a `Row`: a flexbox asks the height of its wrapped texts at a width it computes.
+            GridLayout {
+                spacing: 24px;
+                VerticalLayout { row: 0; col: T.rtl ? 1 : 0;
+                    horizontal-stretch: 1;
+                    padding-top: 8px;
+                    spacing: 8px;
+                    category-row := HorizontalLayout {
+                        height: 32px;
+                        spacing: 8px;
+                        HorizontalLayout { layout-order: T.rtl ? -10000 : 0;
+                            spacing: 4px;
+                            CheckBox { layout-order: T.rtl ? -10000 : 0;
+                                cross-axis-self-alignment: center;
+                                content: Theme.on-background;
+                                width: 16px;
+                                height: 16px;
+                                checked: root.use-category;
+                                toggled => { root.use-category-changed(self.checked); }
+                            }
+                            Text { layout-order: T.rtl ? -20000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                                text: T.s("use_category");
+                                vertical-alignment: center;
+                                color: Theme.on-background;
+                                TouchArea { clicked => { root.use-category-changed(!root.use-category); } }
+                            }
+                        }
+                        category-button := Rectangle { layout-order: T.rtl ? -20000 : 0;
+                            horizontal-stretch: 1;
+                            border-radius: Theme.radius;
+                            border-width: 1px;
+                            border-color: Theme.on-background.with-alpha(0.1);
+                            background: Theme.surface.with-alpha(0.5);
+                            opacity: root.use-category ? 1 : 0.5;
+                            HorizontalLayout {
+                                padding-left: T.rtl ? 0px : 8px; padding-right: T.rtl ? 8px : 0px;
+                                spacing: 8px;
+                                if root.category-index >= 0: Icon { layout-order: T.rtl ? -10000 : 0;
+                                    cross-axis-self-alignment: center;
+                                    source: root.categories[root.category-index].icon;
+                                    tint: Theme.on-surface;
+                                }
+                                Text { layout-order: T.rtl ? -20000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                                    horizontal-stretch: 1;
+                                    text: root.category-index >= 0 ? root.categories[root.category-index].name : "";
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                    color: Theme.on-surface;
+                                }
+                                Rectangle { layout-order: T.rtl ? -30000 : 0; width: 1px; background: Theme.on-background.with-alpha(0.1); }
+                                Rectangle { layout-order: T.rtl ? -40000 : 0;
+                                    width: 32px;
+                                    Icon { source: @image-url("icons/Down.svg"); tint: Theme.on-surface; }
+                                }
+                            }
+                            TouchArea {
+                                enabled: root.use-category;
+                                clicked => { root.category-open = !root.category-open; }
+                            }
+                        }
+                        Rectangle { layout-order: T.rtl ? -30000 : 0;
+                            width: 32px;
+                            border-radius: Theme.radius;
+                            border-width: 1px;
+                            border-color: Theme.on-background.with-alpha(0.1);
+                            background: plus.has-hover && root.use-category ? Theme.surface.brighter(0.15) : Theme.surface.with-alpha(0.5);
+                            opacity: root.use-category ? 1 : 0.5;
+                            Icon { source: @image-url("icons/Plus.svg"); tint: Theme.on-surface; }
+                            plus := TouchArea {
+                                enabled: root.use-category;
+                                clicked => { root.add-category(); }
+                            }
+                        }
+                    }
+                    folder-field := Field {
+                        text <=> root.folder;
+                        placeholder: T.s("location");
+                        error: root.folder-error;
+                        edited(t) => { root.folder-edited(t); }
+                        FieldIcon { layout-order: T.rtl ? -1 : 0; icon: @image-url("icons/Folder.svg"); clicked => { root.pick-folder(); } }
+                        FieldIcon { layout-order: T.rtl ? -2 : 0;
+                            icon: @image-url("icons/Down.svg");
+                            clicked => { root.location-options(); }
+                        }
+                    }
+                    Field {
+                        text <=> root.name;
+                        placeholder: T.s("name");
+                        error: root.name-error;
+                        edited(t) => { root.name-edited(t); }
+                    }
+                }
+                // `RenderFileTypeAndSize`, `RenderResumeSupport`, `ConfigActionsButtons`.
+                VerticalLayout { row: 0; col: T.rtl ? 0 : 1;
+                    width: max(68px, self.min-width);
+                    alignment: start;
+                    padding-top: 8px;
+                    HorizontalLayout {
+                        height: 32px;
+                        alignment: center;
+                        spacing: 8px;
+                        if root.loading: Text { layout-order: T.rtl ? -10000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                            text: "…";
+                            vertical-alignment: center;
+                            color: Theme.on-background;
+                        }
+                        if !root.loading: Icon { layout-order: T.rtl ? -20000 : 0;
+                            cross-axis-self-alignment: center;
+                            source: root.checked ? root.file-icon : @image-url("icons/QuestionMark.svg");
+                            tint: Theme.on-background;
+                        }
+                        if !root.loading && root.checked: Text { layout-order: T.rtl ? -30000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                            text: root.size-text;
+                            vertical-alignment: center;
+                            color: Theme.on-background;
+                            font-size: Theme.small - 1px;
+                        }
+                    }
+                    HorizontalLayout {
+                        height: 16px;
+                        Rectangle { layout-order: T.rtl ? -10000 : 0;
+                            horizontal-stretch: 1;
+                            Rectangle { height: 1px; background: Theme.on-background.with-alpha(0.1); }
+                        }
+                        if root.resume != 0: Rectangle { layout-order: T.rtl ? -20000 : 0;
+                            width: 14px;
+                            Icon {
+                                width: 10px;
+                                height: 10px;
+                                source: root.resume == 1 ? @image-url("icons/Check.svg") : @image-url("icons/Clear.svg");
+                                tint: root.resume == 1 ? Theme.success : Theme.error;
+                            }
+                        }
+                        Rectangle { layout-order: T.rtl ? -30000 : 0;
+                            horizontal-stretch: 1;
+                            Rectangle { height: 1px; background: Theme.on-background.with-alpha(0.1); }
+                        }
+                    }
+                    // Kotlin puts 6 px after each button, the last one too.
+                    HorizontalLayout {
+                        alignment: center;
+                        spacing: 6px;
+                        IconButton { layout-order: T.rtl ? -10000 : 0; icon: @image-url("icons/Refresh.svg"); clicked => { root.refresh(); } }
+                        IconButton { layout-order: T.rtl ? -20000 : 0;
+                            icon: @image-url("icons/Settings.svg");
+                            active: root.needs-auth || root.settings-open;
+                            clicked => { root.settings(); }
+                        }
+                        if root.has-error: IconButton { layout-order: T.rtl ? -30000 : 0;
+                            icon: root.needs-auth ? @image-url("icons/Lock.svg") : @image-url("icons/QuestionMark.svg");
+                            tint: Theme.error;
+                            tooltip: root.error-title;
+                            clicked => { root.error-info(); }
+                        }
+                        Rectangle { layout-order: T.rtl ? -40000 : 0; width: 0px; }
+                    }
+                }
+            }
+            Rectangle { vertical-stretch: 1; min-height: 8px; }
+            HorizontalLayout {
+                spacing: 8px;
+                if root.duplicate: ActionButton { layout-order: T.rtl ? -10000 : 0;
+                    text: T.s("show_solutions");
+                    clicked => { root.show-solutions(); }
+                }
+                if root.duplicate && root.show-open-file: ActionButton { layout-order: T.rtl ? -20000 : 0;
+                    text: T.s("open_file");
+                    clicked => { root.open-file(); }
+                }
+                if !root.duplicate: ActionButton { layout-order: T.rtl ? -30000 : 0;
+                    text: T.s("add");
+                    enabled: root.can-add;
+                    clicked => { root.queue-open = true; }
+                }
+                if !root.duplicate: ActionButton { layout-order: T.rtl ? -40000 : 0;
+                    text: T.s("download");
+                    primary: true;
+                    enabled: root.can-add;
+                    clicked => { root.download(); }
+                }
+                if !root.duplicate && root.strategy-chosen: ActionButton { layout-order: T.rtl ? -50000 : 0;
+                    text: T.s("change_solution");
+                    clicked => { root.show-solutions(); }
+                }
+                Rectangle { layout-order: T.rtl ? -60000 : 0; horizontal-stretch: 1; }
+                ActionButton { layout-order: T.rtl ? -70000 : 0; text: T.s("cancel"); clicked => { root.cancel(); } }
+            }
+        }
+    }
+
+    // The category list under its button, the last folders under the folder field.
+    if root.category-open: Rectangle {
+        TouchArea { clicked => { root.category-open = false; } }
+        DropList {
+            x: category-button.absolute-position.x - root.absolute-position.x;
+            y: category-button.absolute-position.y - root.absolute-position.y + category-button.height + 2px;
+            width: max(category-button.width, 160px);
+            height: min(root.categories.length * 32px + 2px, root.height - self.y - 4px);
+            items: root.categories;
+            picked(i) => {
+                root.category-open = false;
+                root.category-picked(i);
+            }
+        }
+    }
+    if root.queue-open: QueuePanel {
+        queues: root.queues;
+        queue-index <=> root.queue-index;
+        start-queue <=> root.start-queue;
+        remember-queue <=> root.remember-queue;
+        dismiss => { root.queue-open = false; }
+        confirmed(i, start, remember) => {
+            root.queue-open = false;
+            root.queue-confirmed(i, start, remember);
+        }
+    }
+}
+
+// `ShowSolutionsOnDuplicateDownload`: a small window at the pointer, 300 px wide, with the four
+// ways on; numbered and override show a check box.
+export component SolutionsWindow inherits Window {
+    default-font-family: T.font;
+    no-frame: true;
+    always-on-top: true;
+    width: 300px;
+    height: solutions.preferred-height;
+    background: Theme.window;
+    default-font-size: Theme.base;
+    in property <int> strategy;
+    callback strategy-picked(int);
+    callback dismiss();
+    FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Escape) {
+                root.dismiss();
+                return accept;
+            }
+            reject
+        }
+    }
+    panel := Rectangle {
+        width: 300px;
+        border-radius: Theme.radius;
+        border-width: 2px;
+        border-color: Theme.on-background.with-alpha(0.1);
+        background: @linear-gradient(160deg, Theme.surface.brighter(0.25) 0%, Theme.surface 45%, Theme.background 100%);
+        solutions := VerticalLayout {
+            padding-top: 8px;
+            padding-bottom: 8px;
+            VerticalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                spacing: 8px;
+                Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; text: T.s("select_a_solution"); color: Theme.on-background; }
+                Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                    text: T.s("select_download_strategy_description");
+                    wrap: word-wrap;
+                    color: Theme.on-background.with-alpha(0.75);
+                    font-size: Theme.small - 1px;
+                }
+            }
+            VerticalLayout {
+                padding-left: 8px;
+                padding-right: 8px;
+                padding-top: 4px;
+                Rectangle { height: 1px; background: Theme.on-background.with-alpha(0.1); }
+                for s[i] in [
+                    { title: T.s("download_strategy_add_a_numbered_file"), text: T.s("download_strategy_add_a_numbered_file_description"), mark: true },
+                    { title: T.s("download_strategy_override_existing_file"), text: T.s("download_strategy_override_existing_file_description"), mark: true },
+                    { title: T.s("download_strategy_update_download_link"), text: T.s("download_strategy_update_download_link_description"), mark: false },
+                    { title: T.s("download_strategy_show_downloaded_file"), text: T.s("download_strategy_show_downloaded_file_description"), mark: false },
+                ]: Rectangle {
+                    background: pick.has-hover ? Theme.hover : transparent;
+                    pick := TouchArea {
+                        clicked => {
+                            root.strategy-picked(i + 1);
+                        }
+                    }
+                    HorizontalLayout {
+                        padding: 8px;
+                        spacing: 8px;
+                        if s.mark: CheckBox { layout-order: T.rtl ? -10000 : 0;
+                            cross-axis-self-alignment: center;
+                            checked: root.strategy == i + 1;
+                        }
+                        VerticalLayout { layout-order: T.rtl ? -20000 : 0;
+                            spacing: 4px;
+                            Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; text: s.title; font-weight: 700; color: Theme.on-background; }
+                            Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                                text: s.text;
+                                wrap: word-wrap;
+                                color: Theme.on-background.with-alpha(0.7);
+                                font-size: Theme.small - 1px;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

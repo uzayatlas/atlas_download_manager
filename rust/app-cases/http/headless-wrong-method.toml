@@ -1,0 +1,10 @@
+[request]
+method = "GET"
+path = "/start-headless-download"
+
+[request.headers]
+X-Api-Key = "AtlasReplayKey0123456789"
+
+[response]
+status = 405
+optional_headers = []

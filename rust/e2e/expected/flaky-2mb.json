@@ -1,0 +1,62 @@
+{
+  "scenario": "flaky-2mb",
+  "status": "Finished",
+  "files": [
+    {
+      "name": "2000000",
+      "size": 2000000,
+      "sha256": "02f18ef4f296933e96c9260f5fadf758955046f794b996b23c9692ddeae6520f"
+    }
+  ],
+  "source_sha256": "02f18ef4f296933e96c9260f5fadf758955046f794b996b23c9692ddeae6520f",
+  "source_matched": true,
+  "id": "6",
+  "db": {
+    "item": {
+      "completeTime": "{time}",
+      "contentLength": 2000000,
+      "dateAdded": "{time}",
+      "downloadPage": null,
+      "fileChecksum": null,
+      "folder": "{work}\\flaky-2mb",
+      "headers": {},
+      "id": 6,
+      "link": "{base}/s/flaky/2000000",
+      "name": "2000000",
+      "password": null,
+      "preferredConnectionCount": null,
+      "serverETag": null,
+      "speedLimit": 0,
+      "startTime": "{time}",
+      "status": "Completed",
+      "type": "http",
+      "userAgent": null,
+      "username": null
+    },
+    "parts": {
+      "list": [
+        {
+          "current": 500000,
+          "from": 0,
+          "to": 499999
+        },
+        {
+          "current": 1000000,
+          "from": 500000,
+          "to": 999999
+        },
+        {
+          "current": 1500000,
+          "from": 1000000,
+          "to": 1499999
+        },
+        {
+          "current": 2000000,
+          "from": 1500000,
+          "to": 1999999
+        }
+      ],
+      "type": "ranges"
+    }
+  }
+}

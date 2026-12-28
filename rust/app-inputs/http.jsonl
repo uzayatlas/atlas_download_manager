@@ -1,0 +1,18 @@
+{"name": "ping", "method": "POST", "path": "/ping"}
+{"name": "ping-wrong-method", "method": "GET", "path": "/ping"}
+{"name": "queues", "method": "GET", "path": "/queues"}
+{"name": "unknown-route", "method": "GET", "path": "/does-not-exist"}
+{"name": "add-invalid-json", "method": "POST", "path": "/add", "headers": {"Content-Type": "application/json"}, "body": "not json"}
+{"name": "add-silent-empty", "method": "POST", "path": "/add", "headers": {"Content-Type": "application/json"}, "body": "{\"items\":[],\"options\":{\"silentAdd\":true,\"silentStart\":false}}"}
+{"name": "add-legacy-empty-list", "method": "POST", "path": "/add", "headers": {"Content-Type": "application/json"}, "body": "[]"}
+{"name": "headless-no-key", "method": "POST", "path": "/start-headless-download", "headers": {"Content-Type": "application/json"}, "body": "{\"downloadSource\":{\"type\":\"http\",\"link\":\"http://127.0.0.1:9/file.bin\"}}"}
+{"name": "headless-wrong-key", "method": "POST", "path": "/start-headless-download", "headers": {"Content-Type": "application/json", "X-Api-Key": "wrong"}, "body": "{\"downloadSource\":{\"type\":\"http\",\"link\":\"http://127.0.0.1:9/file.bin\"}}"}
+{"name": "add-unknown-type", "method": "POST", "path": "/add", "headers": {"Content-Type": "application/json"}, "body": "{\"items\":[{\"type\":\"ftp\",\"link\":\"ftp://127.0.0.1:9/file.bin\"}]}"}
+{"name": "add-wrong-method", "method": "GET", "path": "/add"}
+{"name": "queues-wrong-method", "method": "POST", "path": "/queues"}
+{"name": "headless-wrong-method", "method": "GET", "path": "/start-headless-download", "headers": {"X-Api-Key": "AtlasReplayKey0123456789"}}
+{"name": "headless-key-added", "method": "POST", "path": "/start-headless-download", "headers": {"Content-Type": "application/json", "X-Api-Key": "AtlasReplayKey0123456789"}, "body": "{\"downloadSource\":{\"type\":\"http\",\"link\":\"http://127.0.0.1:9/file.bin\"}}"}
+{"name": "headless-key-hls-suggested-name", "method": "POST", "path": "/start-headless-download", "headers": {"Content-Type": "application/json", "X-Api-Key": "AtlasReplayKey0123456789"}, "body": "{\"downloadSource\":{\"type\":\"hls\",\"link\":\"http://127.0.0.1:9/live/index.m3u8\",\"suggestedName\":\"video.ts\",\"downloadPage\":\"http://127.0.0.1:9/page\"},\"queueId\":0,\"extra\":true}"}
+{"name": "headless-key-invalid-json", "method": "POST", "path": "/start-headless-download", "headers": {"Content-Type": "application/json", "X-Api-Key": "AtlasReplayKey0123456789"}, "body": "not json"}
+{"name": "headless-key-invalid-name", "method": "POST", "path": "/start-headless-download", "headers": {"Content-Type": "application/json", "X-Api-Key": "AtlasReplayKey0123456789"}, "body": "{\"downloadSource\":{\"type\":\"http\",\"link\":\"http://127.0.0.1:9/dir/\"}}"}
+{"name": "headless-key-invalid-link", "method": "POST", "path": "/start-headless-download", "headers": {"Content-Type": "application/json", "X-Api-Key": "AtlasReplayKey0123456789"}, "body": "{\"downloadSource\":{\"type\":\"http\",\"link\":\"ftp://127.0.0.1:9/file.bin\"}}"}

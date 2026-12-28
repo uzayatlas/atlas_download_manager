@@ -1,0 +1,63 @@
+{
+  "scenario": "hls",
+  "status": "Finished",
+  "files": [
+    {
+      "name": "index.m3u8",
+      "size": 300000,
+      "sha256": "3c769cfd9984c93615a64ea7572192ac2045f22899df1425139b5aacfd724ca1"
+    }
+  ],
+  "source_sha256": "3c769cfd9984c93615a64ea7572192ac2045f22899df1425139b5aacfd724ca1",
+  "source_matched": true,
+  "id": "11",
+  "db": {
+    "item": {
+      "completeTime": "{time}",
+      "contentLength": 300000,
+      "dateAdded": "{time}",
+      "downloadPage": null,
+      "duration": 12.0,
+      "fileChecksum": null,
+      "folder": "{work}\\hls",
+      "headers": {},
+      "id": 11,
+      "link": "{base}/s/hls/index.m3u8",
+      "name": "index.m3u8",
+      "password": null,
+      "preferredConnectionCount": null,
+      "speedLimit": 0,
+      "startTime": "{time}",
+      "status": "Completed",
+      "type": "ir.amirab.downloader.downloaditem.hls.HLSDownloadItem",
+      "userAgent": null,
+      "username": null
+    },
+    "parts": {
+      "list": [
+        {
+          "duration": 4.0,
+          "isCompleted": true,
+          "length": 100000,
+          "link": "seg0.ts",
+          "segmentIndex": 0
+        },
+        {
+          "duration": 4.0,
+          "isCompleted": true,
+          "length": 100000,
+          "link": "seg1.ts",
+          "segmentIndex": 1
+        },
+        {
+          "duration": 4.0,
+          "isCompleted": true,
+          "length": 100000,
+          "link": "seg2.ts",
+          "segmentIndex": 2
+        }
+      ],
+      "type": "mediaSegments"
+    }
+  }
+}

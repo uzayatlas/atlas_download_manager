@@ -1,0 +1,83 @@
+{
+  "scenario": "restart-paused",
+  "status": "Finished",
+  "files": [
+    {
+      "name": "8000000",
+      "size": 8000000,
+      "sha256": "4f5493ed32835faa2d2192c2da971006034fa317618e7f7e79722e6f6e9226ba"
+    }
+  ],
+  "source_sha256": "4f5493ed32835faa2d2192c2da971006034fa317618e7f7e79722e6f6e9226ba",
+  "source_matched": true,
+  "id": "12",
+  "db": {
+    "item": {
+      "completeTime": "{time}",
+      "contentLength": 8000000,
+      "dateAdded": "{time}",
+      "downloadPage": null,
+      "fileChecksum": null,
+      "folder": "{work}\\restart-paused",
+      "headers": {},
+      "id": 12,
+      "link": "{base}/s/slow/8000000",
+      "name": "8000000",
+      "password": null,
+      "preferredConnectionCount": null,
+      "serverETag": null,
+      "speedLimit": 0,
+      "startTime": "{time}",
+      "status": "Completed",
+      "type": "http",
+      "userAgent": null,
+      "username": null
+    },
+    "parts": {
+      "list": [
+        {
+          "current": 1000000,
+          "from": 0,
+          "to": 999999
+        },
+        {
+          "current": 2000000,
+          "from": 1000000,
+          "to": 1999999
+        },
+        {
+          "current": 3000000,
+          "from": 2000000,
+          "to": 2999999
+        },
+        {
+          "current": 4000000,
+          "from": 3000000,
+          "to": 3999999
+        },
+        {
+          "current": 5000000,
+          "from": 4000000,
+          "to": 4999999
+        },
+        {
+          "current": 6000000,
+          "from": 5000000,
+          "to": 5999999
+        },
+        {
+          "current": 7000000,
+          "from": 6000000,
+          "to": 6999999
+        },
+        {
+          "current": 8000000,
+          "from": 7000000,
+          "to": 7999999
+        }
+      ],
+      "type": "ranges"
+    }
+  },
+  "after_restart": "Paused"
+}

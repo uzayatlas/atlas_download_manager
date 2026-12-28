@@ -1,0 +1,52 @@
+{
+  "scenario": "range-1mb",
+  "status": "Finished",
+  "files": [
+    {
+      "name": "1048576",
+      "size": 1048576,
+      "sha256": "b3fefd9e62a9652dbea6bb6daa66d27a03d1ce164d3e6c9e14d49003f0424cd9"
+    }
+  ],
+  "source_sha256": "b3fefd9e62a9652dbea6bb6daa66d27a03d1ce164d3e6c9e14d49003f0424cd9",
+  "source_matched": true,
+  "id": "0",
+  "db": {
+    "item": {
+      "completeTime": "{time}",
+      "contentLength": 1048576,
+      "dateAdded": "{time}",
+      "downloadPage": null,
+      "fileChecksum": null,
+      "folder": "{work}\\range-1mb",
+      "headers": {},
+      "id": 0,
+      "link": "{base}/s/range/1048576",
+      "name": "1048576",
+      "password": null,
+      "preferredConnectionCount": null,
+      "serverETag": null,
+      "speedLimit": 0,
+      "startTime": "{time}",
+      "status": "Completed",
+      "type": "http",
+      "userAgent": null,
+      "username": null
+    },
+    "parts": {
+      "list": [
+        {
+          "current": 524288,
+          "from": 0,
+          "to": 524287
+        },
+        {
+          "current": 1048576,
+          "from": 524288,
+          "to": 1048575
+        }
+      ],
+      "type": "ranges"
+    }
+  }
+}

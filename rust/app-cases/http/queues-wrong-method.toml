@@ -1,0 +1,7 @@
+[request]
+method = "POST"
+path = "/queues"
+
+[response]
+status = 405
+optional_headers = []

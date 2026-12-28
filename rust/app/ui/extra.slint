@@ -1,0 +1,580 @@
+// `ExtraConfig`: the extra settings of a new download (`NewDownloadInputs.configurableList`),
+// 350 x 250 at the pointer, each row a `ConfigTemplate` (title, help mark, description on the
+// left three fifths, the value on the right two fifths, nested content below).
+
+import { Theme, Icon, CheckBox, ScrollBar, T } from "widgets.slint";
+
+// The `?` of `TitleAndDescription` (`Help`): 12 px icon in a 20 px surface circle.
+export component HelpMark inherits Rectangle {
+    in property <bool> open;
+    callback clicked();
+    width: 20px;
+    height: 20px;
+    border-radius: Theme.card;
+    border-width: 1px;
+    border-color: root.open ? Theme.primary : transparent;
+    background: Theme.surface;
+    Icon {
+        source: @image-url("icons/QuestionMark.svg");
+        width: 12px;
+        height: 12px;
+        tint: Theme.on-surface;
+    }
+    TouchArea { clicked => { root.clicked(); } }
+}
+
+// `TitleAndDescription`: padded 8 px, the bold title wrapping before the help mark, the
+// description at 75 %.
+export component TitleAndDescription inherits VerticalLayout {
+    in property <string> title;
+    in property <string> describe;
+    in property <bool> help-open;
+    // No help mark for an empty description (`Help` only with a text).
+    in property <bool> has-help: true;
+    callback help(length, length);
+    padding: 8px;
+    HorizontalLayout {
+        spacing: 4px;
+        Text { layout-order: T.rtl ? -10000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+            text: root.title;
+            font-size: Theme.base;
+            font-weight: 700;
+            wrap: word-wrap;
+            color: Theme.on-background;
+            horizontal-stretch: 1;
+            max-width: self.preferred-width;
+        }
+        if root.has-help: VerticalLayout { layout-order: T.rtl ? -20000 : 0;
+            alignment: start;
+            mark := HelpMark {
+                open: root.help-open;
+                clicked => {
+                    root.help(self.absolute-position.x, self.absolute-position.y + self.height);
+                }
+            }
+        }
+        Rectangle { layout-order: T.rtl ? -30000 : 0; horizontal-stretch: 0.001; }
+    }
+    if root.describe != "": Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+        text: root.describe;
+        font-size: Theme.base;
+        wrap: word-wrap;
+        color: Theme.on-background.with-alpha(0.75);
+    }
+}
+
+// `MyTextField`: surface, a 10 % border that turns primary with focus, the text padded 4 px.
+export component SmallField inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder;
+    in property <length> radius: Theme.radius;
+    in property <bool> enabled: true;
+    out property <bool> focused: input.has-focus;
+    callback edited(string);
+    callback focus-lost();
+    forward-focus: input;
+    height: 24px;
+    border-radius: root.radius;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.primary : Theme.on-background.with-alpha(0.1);
+    opacity: root.enabled ? 1 : 0.5;
+    background: Theme.on-background.with-alpha(0.07);
+    clip: true;
+    HorizontalLayout {
+        Rectangle { layout-order: T.rtl ? 10000 : 0;
+            horizontal-stretch: 1;
+            Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                x: T.rtl ? parent.width - self.width - 10px : 10px;
+                visible: input.text == "";
+                text: root.placeholder;
+                color: Theme.on-surface.with-alpha(0.5);
+                font-size: Theme.base;
+                vertical-alignment: center;
+                height: parent.height;
+            }
+            input := TextInput { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                x: T.rtl ? parent.width - self.width - 10px : 10px;
+                width: parent.width - 16px;
+                height: parent.height;
+                text <=> root.text;
+                enabled: root.enabled;
+                single-line: true;
+                vertical-alignment: center;
+                color: Theme.on-surface;
+                font-size: Theme.base;
+                selection-background-color: Theme.primary.with-alpha(0.4);
+                edited => { root.edited(self.text); }
+                changed has-focus => {
+                    if !self.has-focus {
+                        root.focus-lost();
+                    }
+                }
+            }
+        }
+        @children
+    }
+}
+
+// `NumberTextField`: the field with the down and up marks at the end (50 %, 100 % on hover);
+// the arrow keys step too.
+export component NumberField inherits SmallField {
+    callback step(int);
+    FocusScope {
+        width: 0px;
+        key-pressed(e) => {
+            if e.text == Key.UpArrow { root.step(1); return accept; }
+            if e.text == Key.DownArrow { root.step(-1); return accept; }
+            reject
+        }
+    }
+    HorizontalLayout {
+        opacity: marks.has-hover ? 1 : 0.5;
+        marks := TouchArea { layout-order: T.rtl ? -10000 : 0; }
+        for d[i] in [-1, 1]: Rectangle { layout-order: T.rtl ? -20000 - i : 0;
+            width: 24px;
+            Icon {
+                source: d < 0 ? @image-url("icons/Down.svg") : @image-url("icons/Up.svg");
+                tint: Theme.on-surface;
+            }
+            TouchArea { clicked => { root.step(d); } }
+        }
+    }
+}
+
+// The color of a theme in a 16 px circle with the primary gradient border (`CircleShape`).
+export component Swatch inherits Rectangle {
+    in property <color> fill;
+    width: 16px;
+    height: 16px;
+    border-radius: Theme.card;
+    background: @linear-gradient(180deg, Theme.primary 0%, Theme.secondary 100%);
+    Rectangle {
+        width: 14px;
+        height: 14px;
+        border-radius: 7px;
+        background: root.fill;
+    }
+}
+
+// `RenderSpinner`: the value padded 4 px, a separator, the down mark; it opens the list.
+export component Spinner inherits Rectangle {
+    in property <string> text;
+    // `ThemeConfigurableRenderer`: a 16 px circle of the theme color, its border the primary
+    // gradient, before the name; the theme and font names are `lg`.
+    in property <bool> has-swatch;
+    in property <color> swatch;
+    in property <length> text-size: Theme.base;
+    // `FontConfigurableRenderer`: each font name in its own family; empty for the window's.
+    in property <string> text-family;
+    in property <bool> enabled: true;
+    callback clicked(length, length, length);
+    height: root.has-swatch ? 28px : root.text-size > Theme.base ? 26px : 24px;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: Theme.rim;
+    background: Theme.bubble;
+    HorizontalLayout {
+        padding-left: T.rtl ? 0px : 10px; padding-right: T.rtl ? 10px : 0px;
+        if root.has-swatch: HorizontalLayout { layout-order: T.rtl ? -10000 : 0;
+            padding-left: T.rtl ? 16px : 4px;
+            padding-right: T.rtl ? 4px : 16px;
+            Swatch { y: (parent.height - self.height) / 2; fill: root.swatch; }
+        }
+        Text { layout-order: T.rtl ? -20000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+            text: root.text;
+            vertical-alignment: center;
+            color: Theme.on-surface;
+            font-size: root.text-size;
+            font-family: root.text-family;
+            horizontal-stretch: 1;
+        }
+        Rectangle { layout-order: T.rtl ? -30000 : 0; width: 4px; }
+        Rectangle { layout-order: T.rtl ? -40000 : 0;
+            width: 1px;
+            Rectangle {
+                y: 1px;
+                height: parent.height - 2px;
+                background: Theme.on-background.with-alpha(0.1);
+            }
+        }
+        Rectangle { layout-order: T.rtl ? -50000 : 0;
+            width: 24px;
+            Icon { source: @image-url("icons/Down.svg"); tint: Theme.on-surface; }
+        }
+    }
+    opacity: root.enabled ? 1 : 0.5;
+    TouchArea {
+        enabled: root.enabled;
+        clicked => {
+            root.clicked(root.absolute-position.x, root.absolute-position.y + root.height, root.width);
+        }
+    }
+}
+
+export component Divider inherits Rectangle {
+    height: 1px;
+    background: Theme.on-background.with-alpha(0.1);
+}
+
+// One row: `itemPaddingValues` 8 px by 32 px.
+export component ConfigRow inherits VerticalLayout {
+    padding-top: 8px;
+    padding-bottom: 8px;
+    padding-left: 32px;
+    padding-right: 32px;
+    @children
+}
+
+export component ExtraConfigWindow inherits Window {
+    default-font-family: T.font;
+    no-frame: true;
+    always-on-top: true;
+    width: 350px;
+    height: 250px;
+    background: transparent;
+    default-font-size: Theme.base;
+    title: "Extra Config";
+
+    in-out property <bool> speed-on;
+    in-out property <string> speed-text;
+    in property <string> speed-unit;
+    in property <string> speed-describe;
+    in-out property <bool> checksum-on;
+    in property <string> algorithm;
+    in-out property <string> checksum;
+    in-out property <string> threads-text;
+    in property <string> threads-describe;
+    in-out property <string> username;
+    in-out property <string> password;
+    in-out property <string> user-agent;
+    in-out property <string> download-page;
+    in property <[string]> units: ["KiB/s", "MiB/s"];
+    in property <[string]> algorithms: ["MD5", "SHA-1", "SHA-256", "SHA-512"];
+
+    callback speed-toggled(bool);
+    callback speed-edited(string);
+    callback speed-step(int);
+    callback speed-done();
+    callback unit-picked(int);
+    callback checksum-toggled(bool);
+    callback algorithm-picked(int);
+    callback checksum-edited(string);
+    callback threads-edited(string);
+    callback threads-step(int);
+    callback threads-done();
+    // 0 user name, 1 password, 2 user agent, 3 download page.
+    callback text-edited(int, string);
+    callback dismiss();
+    callback drag();
+
+    // The open help mark (1 to 7) and the open list (1 units, 2 algorithms).
+    property <int> help-open;
+    property <int> list-open;
+    property <length> pop-x;
+    property <length> pop-y;
+    property <length> pop-w;
+    property <length> left: (root.width - 64px) * 3 / 5;
+    property <length> right: (root.width - 64px) * 2 / 5;
+    property <[string]> helps: [
+        T.s("download_item_settings_speed_limit_description"),
+        T.s("download_item_settings_file_checksum_description"),
+        T.s("settings_download_thread_count_description"),
+        T.s("download_item_settings_username_description"),
+        T.s("download_item_settings_password_description"),
+        T.s("download_item_settings_user_agent_description"),
+        T.s("download_item_settings_download_page_description"),
+    ];
+
+    function toggle-help(n: int, x: length, y: length) {
+        root.help-open = root.help-open == n ? 0 : n;
+        root.pop-x = x;
+        root.pop-y = y;
+    }
+
+    FocusScope {
+        key-pressed(e) => {
+            if e.text == Key.Escape {
+                root.dismiss();
+                return accept;
+            }
+            reject
+        }
+    }
+    Rectangle {
+        border-radius: Theme.radius;
+        border-width: 2px;
+        border-color: Theme.on-background.with-alpha(0.1);
+        background: @linear-gradient(160deg, Theme.surface.brighter(0.25) 0%, Theme.surface 45%, Theme.background 100%);
+        clip: true;
+        VerticalLayout {
+            Rectangle {
+                height: 33px;
+                TouchArea {
+                    moved => {
+                        if self.pressed {
+                            root.drag();
+                        }
+                    }
+                }
+                Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                    text: "Extra Config";
+                    color: Theme.on-background;
+                    font-size: Theme.base;
+                }
+            }
+            Divider { }
+            list := Flickable {
+                mouse-drag-pan-enabled: false;
+                content-height: rows.preferred-height;
+                rows := VerticalLayout {
+                    width: list.width;
+                    // `ToggleableSpeedLimitConfigurable`
+                    ConfigRow {
+                        HorizontalLayout {
+                            VerticalLayout { layout-order: T.rtl ? -10000 : 0;
+                                width: root.left;
+                                alignment: center;
+                                TitleAndDescription {
+                                    title: T.s("download_item_settings_speed_limit");
+                                    describe: root.speed-describe;
+                                    help-open: root.help-open == 1;
+                                    help(x, y) => { root.toggle-help(1, x, y); }
+                                }
+                            }
+                            VerticalLayout { layout-order: T.rtl ? -20000 : 0;
+                                width: root.right;
+                                alignment: center;
+                                HorizontalLayout {
+                                    alignment: T.rtl ? LayoutAlignment.start : LayoutAlignment.end;
+                                    CheckBox {
+                                        width: 18px;
+                                        height: 18px;
+                                        checked: root.speed-on;
+                                        toggled => { root.speed-toggled(self.checked); }
+                                    }
+                                }
+                            }
+                        }
+                        if root.speed-on: HorizontalLayout {
+                            alignment: T.rtl ? LayoutAlignment.start : LayoutAlignment.end;
+                            padding-top: 8px;
+                            padding-bottom: 8px;
+                            HorizontalLayout {
+                                width: 200px;
+                                spacing: 2px;
+                                NumberField { layout-order: T.rtl ? -10000 : 0;
+                                    horizontal-stretch: 1;
+                                    text <=> root.speed-text;
+                                    edited(t) => { root.speed-edited(t); }
+                                    step(d) => { root.speed-step(d); }
+                                    focus-lost => { root.speed-done(); }
+                                }
+                                Spinner { layout-order: T.rtl ? -20000 : 0;
+                                    width: self.preferred-width;
+                                    text: root.speed-unit;
+                                    clicked(x, y, w) => {
+                                        root.list-open = 1;
+                                        root.pop-x = x;
+                                        root.pop-y = y;
+                                        root.pop-w = w;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Divider { }
+                    // `FileChecksumConfigurable`
+                    ConfigRow {
+                        HorizontalLayout {
+                            VerticalLayout { layout-order: T.rtl ? -10000 : 0;
+                                width: root.left;
+                                alignment: center;
+                                TitleAndDescription {
+                                    title: T.s("download_item_settings_file_checksum");
+                                    help-open: root.help-open == 2;
+                                    help(x, y) => { root.toggle-help(2, x, y); }
+                                }
+                            }
+                            VerticalLayout { layout-order: T.rtl ? -20000 : 0;
+                                width: root.right;
+                                alignment: center;
+                                HorizontalLayout {
+                                    alignment: T.rtl ? LayoutAlignment.start : LayoutAlignment.end;
+                                    CheckBox {
+                                        width: 18px;
+                                        height: 18px;
+                                        checked: root.checksum-on;
+                                        toggled => { root.checksum-toggled(self.checked); }
+                                    }
+                                }
+                            }
+                        }
+                        if root.checksum-on: HorizontalLayout {
+                            padding-top: 8px;
+                            padding-bottom: 8px;
+                            Spinner { layout-order: T.rtl ? -10000 : 0;
+                                width: self.preferred-width;
+                                text: root.algorithm;
+                                clicked(x, y, w) => {
+                                    root.list-open = 2;
+                                    root.pop-x = x;
+                                    root.pop-y = y;
+                                    root.pop-w = w;
+                                }
+                            }
+                            Rectangle { layout-order: T.rtl ? -20000 : 0; width: 4px; }
+                            Text { layout-order: T.rtl ? -30000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                                text: ":";
+                                vertical-alignment: center;
+                                color: Theme.on-background;
+                                font-size: Theme.base;
+                            }
+                            Rectangle { layout-order: T.rtl ? -40000 : 0; width: 4px; }
+                            SmallField { layout-order: T.rtl ? -50000 : 0;
+                                horizontal-stretch: 1;
+                                radius: 0px;
+                                text <=> root.checksum;
+                                placeholder: T.s("download_item_settings_file_checksum");
+                                edited(t) => { root.checksum-edited(t); }
+                            }
+                        }
+                    }
+                    Divider { }
+                    // `IntConfigurable`, 0 to 256 (`MAX_ALLOWED_THREAD_COUNT`).
+                    ConfigRow {
+                        HorizontalLayout {
+                            VerticalLayout { layout-order: T.rtl ? -10000 : 0;
+                                width: root.left;
+                                alignment: center;
+                                TitleAndDescription {
+                                    title: T.s("settings_download_thread_count");
+                                    describe: root.threads-describe;
+                                    help-open: root.help-open == 3;
+                                    help(x, y) => { root.toggle-help(3, x, y); }
+                                }
+                            }
+                            VerticalLayout { layout-order: T.rtl ? -20000 : 0;
+                                width: root.right;
+                                alignment: center;
+                                HorizontalLayout {
+                                    alignment: T.rtl ? LayoutAlignment.start : LayoutAlignment.end;
+                                    NumberField {
+                                        width: 100px;
+                                        text <=> root.threads-text;
+                                        edited(t) => { root.threads-edited(t); }
+                                        step(d) => { root.threads-step(d); }
+                                        focus-lost => { root.threads-done(); }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    // `StringConfigurable`s.
+                    for s[i] in [
+                        { title: T.s("username") },
+                        { title: T.s("password") },
+                        { title: T.s("download_item_settings_user_agent") },
+                        { title: T.s("download_item_settings_download_page") },
+                    ]: VerticalLayout {
+                        Divider { }
+                        ConfigRow {
+                            HorizontalLayout {
+                                VerticalLayout { layout-order: T.rtl ? -10000 : 0;
+                                    width: root.left;
+                                    alignment: center;
+                                    TitleAndDescription {
+                                        title: s.title;
+                                        help-open: root.help-open == i + 4;
+                                        help(x, y) => { root.toggle-help(i + 4, x, y); }
+                                    }
+                                }
+                                VerticalLayout { layout-order: T.rtl ? -20000 : 0;
+                                    width: root.right;
+                                    alignment: center;
+                                    SmallField {
+                                        text: i == 0 ? root.username : i == 1 ? root.password
+                                            : i == 2 ? root.user-agent : root.download-page;
+                                        edited(t) => { root.text-edited(i, t); }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                ScrollBar {
+                    x: T.rtl ? 0px : list.width - 6px;
+                    y: -list.content-y;
+                    height: list.height;
+                    offset <=> list.content-y;
+                    total: list.content-height;
+                    shown: list.height;
+                }
+            }
+        }
+    }
+
+    if root.help-open != 0: Rectangle {
+        TouchArea { clicked => { root.help-open = 0; } }
+        Rectangle {
+            x: min(root.pop-x, root.width - self.width - 4px);
+            y: root.pop-y + 4px;
+            width: min(240px, root.width - 8px);
+            height: tip.preferred-height + 16px;
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: Theme.on-background.with-alpha(0.1);
+            background: Theme.surface;
+            drop-shadow-blur: 16px;
+            drop-shadow-color: #00000080;
+            tip := Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                x: T.rtl ? parent.width - self.width - 8px : 8px;
+                width: parent.width - 16px;
+                text: root.helps[root.help-open - 1];
+                wrap: word-wrap;
+                color: Theme.on-surface;
+                font-size: Theme.base;
+            }
+        }
+    }
+    if root.list-open != 0: Rectangle {
+        property <[string]> items: root.list-open == 1 ? root.units : root.algorithms;
+        TouchArea { clicked => { root.list-open = 0; } }
+        Rectangle {
+            x: root.pop-x;
+            y: root.pop-y + 2px;
+            width: max(root.pop-w, 90px);
+            height: items.length * 24px + 2px;
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: Theme.on-background.with-alpha(0.1);
+            background: Theme.surface;
+            drop-shadow-blur: 16px;
+            drop-shadow-color: #00000080;
+            clip: true;
+            VerticalLayout {
+                padding: 1px;
+                for item[i] in items: Rectangle {
+                    height: 24px;
+                    background: pick.has-hover ? Theme.hover : transparent;
+                    pick := TouchArea {
+                        clicked => {
+                            if root.list-open == 1 {
+                                root.unit-picked(i);
+                            } else {
+                                root.algorithm-picked(i);
+                            }
+                            root.list-open = 0;
+                        }
+                    }
+                    Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                        x: T.rtl ? parent.width - self.width - 10px : 10px;
+                        text: item;
+                        vertical-alignment: center;
+                        color: Theme.on-surface;
+                        font-size: Theme.base;
+                    }
+                }
+            }
+        }
+    }
+}

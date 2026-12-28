@@ -1,0 +1,12 @@
+[request]
+method = "POST"
+path = "/start-headless-download"
+body = '{"downloadSource":{"type":"http","link":"http://127.0.0.1:9/file.bin"}}'
+
+[request.headers]
+Content-Type = "application/json"
+X-Api-Key = "wrong"
+
+[response]
+status = 401
+optional_headers = []

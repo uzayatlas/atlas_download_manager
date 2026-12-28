@@ -1,0 +1,161 @@
+// `ShowUpdaterDialog` with `NewUpdatePage`: 500 x 400 in the middle of the screen; two blurred
+// color spots behind, "Update Available" with the version in green, the suggestion, the release
+// notes under a line of moving colors, then Update and Cancel.
+
+import { Theme, ScrollBar, T } from "widgets.slint";
+import { DialogTitleBar, ActionButton } from "add.slint";
+
+// A block of the release notes: a heading or a paragraph.
+export struct ChangeLine {
+    // Pixels.
+    size: float,
+    text: styled-text,
+}
+
+export component UpdateWindow inherits Window {
+    default-font-family: T.font;
+    title: T.s("update_updater");
+    icon: @image-url("icons/AppIcon.svg");
+    no-frame: true;
+    min-width: 400px;
+    min-height: 300px;
+    preferred-width: 500px;
+    preferred-height: 400px;
+    background: Theme.window;
+    default-font-size: Theme.base;
+
+    in property <string> version;
+    in property <[ChangeLine]> changes;
+    callback update();
+    callback dismiss();
+    callback open-link(string);
+    callback drag();
+    callback minimize();
+    callback maximize();
+
+    // `rememberInfiniteTransition`, 3 s each way.
+    property <float> phase: abs(mod(animation-tick() / 3000ms, 2) - 1);
+
+    // `BackgroundEffects`: spots of 15 % alpha blurred by 56 dp; drawn as radial gradients.
+    Rectangle {
+        x: (root.width - self.width) / 2;
+        y: -204px;
+        width: root.width / 2 + 112px;
+        height: 312px;
+        background: @radial-gradient(circle, Theme.primary.with-alpha(0.15) 0%, Theme.primary.with-alpha(0.15) 45%, transparent 100%);
+    }
+    Rectangle {
+        x: T.rtl ? -88px : root.width - self.width + 88px;
+        y: root.height - self.height + 24px;
+        width: 292px;
+        height: 292px;
+        background: @radial-gradient(circle, Theme.secondary.with-alpha(0.15) 0%, Theme.secondary.with-alpha(0.15) 45%, transparent 100%);
+    }
+    FocusScope {
+        key-pressed(e) => {
+            if e.text == Key.Escape {
+                root.dismiss();
+                return accept;
+            }
+            reject
+        }
+    }
+    VerticalLayout {
+        DialogTitleBar {
+            title: root.title;
+            has-title-icon: true;
+            title-icon: @image-url("icons/Refresh.svg");
+            drag => { root.drag(); }
+            minimize => { root.minimize(); }
+            maximize => { root.maximize(); }
+            close => { root.dismiss(); }
+        }
+        VerticalLayout {
+            padding-top: 8px;
+            padding-left: 16px;
+            padding-right: 16px;
+            padding-bottom: 8px;
+            spacing: 8px;
+            HorizontalLayout {
+                alignment: T.rtl ? LayoutAlignment.end : LayoutAlignment.start;
+                spacing: 8px;
+                Text { layout-order: T.rtl ? -10000 : 0;
+                    text: T.s("update_available");
+                    font-size: 16px;
+                    font-weight: 700;
+                    color: Theme.on-background;
+                }
+                Text { layout-order: T.rtl ? -20000 : 0;
+                    text: T.f("version_n", root.version);
+                    font-size: 16px;
+                    font-weight: 700;
+                    color: Theme.success;
+                }
+            }
+            Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                text: T.s("update_available_suggest_to_to_update");
+                wrap: word-wrap;
+                color: Theme.on-background;
+            }
+        }
+        HorizontalLayout {
+            padding-left: 16px;
+            padding-right: 16px;
+            padding-bottom: 8px;
+            Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                text: T.s("update_release_notes");
+                font-size: 14px;
+                font-weight: 700;
+                color: Theme.on-background;
+            }
+        }
+        Rectangle {
+            height: 2px;
+            background: @linear-gradient(90deg,
+                Theme.primary.mix(Theme.secondary-variant, root.phase) 0%,
+                Theme.secondary.mix(Theme.primary-variant, root.phase) 33.3%,
+                Theme.primary-variant.mix(Theme.secondary, root.phase) 66.6%,
+                Theme.secondary-variant.mix(Theme.primary, root.phase) 100%);
+        }
+        Rectangle {
+            vertical-stretch: 1;
+            background: Theme.surface.with-alpha(0.75);
+            notes := Flickable {
+                mouse-drag-pan-enabled: false;
+                content-height: lines.preferred-height;
+                lines := VerticalLayout {
+                    width: notes.width;
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    padding-top: 8px;
+                    padding-bottom: 8px;
+                    spacing: 8px;
+                    for line in root.changes: StyledText {
+                        text: line.text;
+                        default-font-size: line.size * 1px;
+                        default-color: Theme.on-background;
+                        link-color: Theme.primary;
+                        horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                        link-clicked(link) => { root.open-link(link); }
+                    }
+                }
+                ScrollBar {
+                    x: T.rtl ? 4px : notes.width - 10px;
+                    y: 4px - notes.content-y;
+                    height: notes.height - 8px;
+                    offset <=> notes.content-y;
+                    total: notes.content-height;
+                    shown: notes.height;
+                }
+            }
+        }
+        Rectangle { height: 1px; background: Theme.on-background.with-alpha(0.15); }
+        HorizontalLayout {
+            padding: 16px;
+            spacing: 8px;
+            alignment: T.rtl ? LayoutAlignment.start : LayoutAlignment.end;
+            ActionButton { layout-order: T.rtl ? -10000 : 0; text: T.s("update"); primary: true; clicked => { root.update(); } }
+            ActionButton { layout-order: T.rtl ? -20000 : 0; text: T.s("cancel"); clicked => { root.dismiss(); } }
+        }
+    }
+}

@@ -1,0 +1,3 @@
+Unexpected JSON token at offset 0: Expected start of the object '{', but had 'n' instead at path: $
+JSON input: naïve café 👍🏽
+second line

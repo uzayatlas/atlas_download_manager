@@ -1,0 +1,15 @@
+# Ignore Gradle project-specific cache directory
+.gradle
+.kotlin
+
+# Ignore Gradle build output directory
+build
+.idea
+local.properties
+
+
+# Kotlin reference build used for rust-anything recordings
+rust/reference/
+
+# yt-dlp and ffmpeg (rust/app/package/tools.mjs)
+rust/app/package/tools/

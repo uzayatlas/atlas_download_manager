@@ -1,0 +1,7 @@
+[request]
+method = "GET"
+path = "/add"
+
+[response]
+status = 405
+optional_headers = []

@@ -1,0 +1,1701 @@
+// The home window, drawn after the Kotlin one (`HomePage`, `DownloadList`, the dark theme of
+// `DefaultThemes.dark`). Sizes come from the Kotlin window at 100 % scale.
+
+import { Theme, Icon, WindowButton, CheckBox, T } from "widgets.slint";
+import { ActionButton } from "add.slint";
+import { Columns, Table, Cell, TextCell, CheckCell, ColumnsMenu } from "table.slint";
+
+// `FooterItem`: a 16 px icon and the unit at half alpha, the value, 8 px apart, 12 px text.
+component FooterItem inherits HorizontalLayout {
+    in property <image> icon;
+    in property <string> value;
+    in property <string> unit;
+    spacing: 8px;
+    Icon { layout-order: T.rtl ? -10000 : 0;
+        cross-axis-self-alignment: center;
+        source: root.icon;
+        opacity: 0.5;
+    }
+    Text { layout-order: T.rtl ? -20000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; text: root.value; vertical-alignment: center; color: Theme.on-background; font-size: Theme.base; }
+    if root.unit != "": Text { layout-order: T.rtl ? -30000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; text: root.unit; vertical-alignment: center; color: Theme.on-background.with-alpha(0.5); font-size: Theme.base; }
+}
+
+// `ShowDeletePrompts` and `ShowConfirmPrompt` (`HomePage.kt`): a Compose `Dialog` over the
+// window (60 % black scrim as measured, closed by a click outside or Escape), 16 px padding, content at most
+// 260 px wide, 6 px corners, a 2 px border of the text color at 10 %, the surface to background
+// gradient; a bold 16 px title, the 12 px text, the optional check box, then the confirm button
+// (red text and focus border when `danger`) and İptal at the end.
+component Prompt inherits Rectangle {
+    in property <string> title;
+    in property <string> text;
+    in property <string> check-text;
+    in-out property <bool> checked;
+    in property <string> confirm-text;
+    in property <bool> danger;
+    callback confirmed();
+    callback canceled();
+    background: #00000099;
+    TouchArea { clicked => { root.canceled(); } }
+    scope := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Escape) {
+                root.canceled();
+                return accept;
+            }
+            if (e.text == Key.Return) {
+                root.confirmed();
+                return accept;
+            }
+            reject
+        }
+    }
+    init => { scope.focus(); }
+    box := Rectangle {
+        width: 292px;
+        height: column.preferred-height;
+        border-radius: Theme.radius;
+        border-width: 2px;
+        border-color: Theme.on-background.with-alpha(0.1);
+        background: @linear-gradient(160deg, Theme.surface.brighter(0.25) 0%, Theme.surface 45%, Theme.background 100%);
+        TouchArea { }
+        column := VerticalLayout {
+            padding: 16px;
+            spacing: 12px;
+            Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                text: root.title;
+                font-size: 16px;
+                font-weight: 700;
+                color: Theme.on-background;
+                wrap: word-wrap;
+            }
+            Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                text: root.text;
+                font-size: Theme.base;
+                color: Theme.on-background;
+                wrap: word-wrap;
+            }
+            if root.check-text != "": HorizontalLayout {
+                spacing: 8px;
+                CheckBox { layout-order: T.rtl ? -10000 : 0;
+                    cross-axis-self-alignment: center;
+                    checked <=> root.checked;
+                }
+                Text { layout-order: T.rtl ? -20000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                    text: root.check-text;
+                    font-size: Theme.base;
+                    color: Theme.on-background;
+                    wrap: word-wrap;
+                    TouchArea { clicked => { root.checked = !root.checked; } }
+                }
+            }
+            HorizontalLayout {
+                alignment: T.rtl ? LayoutAlignment.start : LayoutAlignment.end;
+                spacing: 8px;
+                ActionButton { layout-order: T.rtl ? -10000 : 0;
+                    text: root.confirm-text;
+                    danger: root.danger;
+                    focused-look: true;
+                    clicked => { root.confirmed(); }
+                }
+                ActionButton { layout-order: T.rtl ? -20000 : 0;
+                    text: T.s("cancel");
+                    clicked => { root.canceled(); }
+                }
+            }
+        }
+    }
+}
+
+export struct DownloadRow {
+    id: int,
+    name: string,
+    group: string,
+    size: string,
+    // The status text: 0 neutral, 1 success, 2 error.
+    kind: int,
+    status: string,
+    // The bar under it: 0 none, 1 primary, 2 warning, 3 error, 4 info.
+    bar: int,
+    progress: float,
+    speed: string,
+    time-left: string,
+    date: string,
+    started: string,
+    finished: string,
+    location: string,
+    checked: bool,
+}
+
+// A notification of `NotificationArea`: kind 0 info, 1 success, 2 error, 3 warning, 4 loading.
+export struct NotificationRow {
+    title: string,
+    description: string,
+    kind: int,
+    // It fades out, then Rust takes it off the list.
+    leaving: bool,
+    // The number of the notification.
+    seq: int,
+}
+
+// `LoadingIndicator`: a quarter of a 24 px ring, 4 px thick, once around in 1.1 s.
+component LoadingArc inherits Path {
+    property <angle> start: -90deg + 360deg * mod(animation-tick() / 1100ms, 1);
+    width: 24px;
+    height: 24px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    stroke-width: 4px;
+    stroke-line-cap: round;
+    stroke: Theme.primary;
+    commands: "M " + (12 + 10 * cos(root.start)) + " " + (12 + 10 * sin(root.start))
+        + " A 10 10 0 0 1 " + (12 + 10 * cos(root.start + 90deg)) + " " + (12 + 10 * sin(root.start + 90deg));
+}
+
+// `RenderNotification`: the menu surface with a 10 % border, 6 px corners and a 4 px shadow,
+// 10 px inside; the info icon (24 px, 2 px aside) in the kind's color, a 1 px line at 20 % (8 px
+// aside, 2 px from the ends), then the title in bold and 4 px under it the description at 75 %.
+component NotificationCard inherits Rectangle {
+    in property <NotificationRow> item;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: Theme.on-surface.with-alpha(0.1);
+    background: Theme.surface;
+    drop-shadow-blur: 4px;
+    drop-shadow-color: #00000066;
+    HorizontalLayout {
+        padding: 10px;
+        HorizontalLayout { layout-order: T.rtl ? -10000 : 0;
+            padding-left: 2px;
+            padding-right: 2px;
+            alignment: center;
+            if root.item.kind == 4: VerticalLayout {
+                alignment: center;
+                LoadingArc { }
+            }
+            if root.item.kind != 4: VerticalLayout {
+                alignment: center;
+                Icon {
+                    source: @image-url("icons/Info.svg");
+                    width: 24px;
+                    height: 24px;
+                    tint: root.item.kind == 2 ? Theme.error
+                        : root.item.kind == 1 ? Theme.success
+                        : root.item.kind == 3 ? Theme.warning
+                        : Theme.info;
+                }
+            }
+        }
+        HorizontalLayout { layout-order: T.rtl ? -20000 : 0;
+            padding-left: 8px;
+            padding-right: 8px;
+            padding-top: 2px;
+            padding-bottom: 2px;
+            Rectangle {
+                width: 1px;
+                background: Theme.on-surface.with-alpha(0.2);
+            }
+        }
+        VerticalLayout { layout-order: T.rtl ? -30000 : 0;
+            horizontal-stretch: 1;
+            spacing: 4px;
+            Text {
+                text: root.item.title;
+                wrap: word-wrap;
+                horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                font-size: Theme.base;
+                font-weight: 700;
+                color: Theme.on-surface;
+            }
+            Text {
+                text: root.item.description;
+                wrap: word-wrap;
+                horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                font-size: Theme.base;
+                color: Theme.on-surface.with-alpha(0.75);
+            }
+        }
+    }
+}
+
+export struct SideItem {
+    key: string,
+    title: string,
+    icon: image,
+    count: string,
+}
+
+// One line of a menu (`MenuItem`): an action, a sub menu or a separator.
+// `Modifier.animateItem`: a notification fades in and out while its place opens and closes, so
+// the others slide.
+component NotificationPlace inherits Rectangle {
+    in property <NotificationRow> item;
+    property <bool> entered;
+    property <float> share: root.entered && !root.item.leaving ? 1 : 0;
+    animate share { duration: 300ms; easing: ease-in-out; }
+    // Reading `share` first makes its change animate.
+    init => { if (root.share == 0) { root.entered = true; } }
+    height: space.preferred-height * root.share;
+    space := VerticalLayout {
+        width: 100%;
+        height: self.preferred-height;
+        y: 0;
+        padding-top: 12px;
+        padding-bottom: 12px;
+        opacity: root.share;
+        NotificationCard { item: root.item; }
+    }
+}
+
+export struct MenuEntry {
+    id: string,
+    title: string,
+    icon: image,
+    has-icon: bool,
+    // `requiredTint`: the icon takes the text color (the app and browser logos do not).
+    tint: bool,
+    // `RenderShortcutStroke`: `Ctrl+N`; empty for none.
+    shortcut: string,
+    enabled: bool,
+    separator: bool,
+    submenu: bool,
+}
+
+// `MenuBar`'s title: padding 8 x 4, the surface color while its menu is open.
+component TitleMenu inherits Rectangle {
+    in property <string> text;
+    in property <bool> open;
+    callback clicked();
+    callback hovered();
+    width: label.preferred-width + 16px;
+    min-height: label.preferred-height + 8px;
+    Rectangle {
+        height: min(24px, parent.height);
+        border-radius: self.height / 2;
+        background: root.open ? Theme.primary : area.has-hover ? Theme.on-background.with-alpha(0.1) : transparent;
+    }
+    label := Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; text: root.text; color: Theme.on-background; font-size: Theme.base; }
+    area := TouchArea {
+        clicked => { root.clicked(); }
+        changed has-hover => {
+            if (self.has-hover) { root.hovered(); }
+        }
+    }
+}
+
+// `ReactableItem`: padding 8, a 16 px icon (or the room of one), the title, 16 px, then the
+// shortcut or the arrow of a sub menu. A disabled line is drawn at half alpha.
+component MenuRow inherits Rectangle {
+    in property <MenuEntry> entry;
+    in property <bool> open;
+    // The menu bar's menus keep the title bar's direction; the others follow the language.
+    in property <bool> rtl: T.rtl;
+    callback hovered();
+    callback activated();
+    // Padding 8 around the 16 px line of a 12 sp Compose text; a separator is 1 px.
+    height: entry.separator ? 1px : 32px;
+    Rectangle {
+        x: 5px;
+        y: 1px;
+        width: parent.width - 10px;
+        height: parent.height - 2px;
+        border-radius: 8px;
+        background: !entry.separator && ((area.has-hover && entry.enabled) || root.open) ? Theme.primary.with-alpha(0.55) : transparent;
+    }
+    opacity: entry.enabled || entry.separator ? 1 : 0.5;
+    if entry.separator: Rectangle {
+        height: 1px;
+        background: Theme.on-surface.with-alpha(0.05);
+    }
+    if !entry.separator: HorizontalLayout {
+        
+        padding: 8px;
+        if entry.has-icon: Rectangle { layout-order: (root.rtl) ? -10000 : 0; width: 4px; }
+        if entry.has-icon: Icon { layout-order: (root.rtl) ? -20000 : 0;
+            cross-axis-self-alignment: center;
+            source: entry.icon;
+            colorize: entry.tint ? Theme.on-surface : transparent;
+        }
+        if entry.has-icon: Rectangle { layout-order: (root.rtl) ? -30000 : 0; width: 8px; }
+        if !entry.has-icon: Rectangle { layout-order: (root.rtl) ? -40000 : 0; width: 16px; }
+        Text { layout-order: (root.rtl) ? -50000 : 0; horizontal-alignment: root.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+            horizontal-stretch: 1;
+            text: entry.title;
+            vertical-alignment: center;
+            color: Theme.on-surface;
+            font-size: Theme.base;
+        }
+        Rectangle { layout-order: (root.rtl) ? -60000 : 0; width: 16px; }
+        if entry.submenu: Icon { layout-order: (root.rtl) ? -70000 : 0;
+            cross-axis-self-alignment: center;
+            // `autoMirror`: it points to the end.
+            source: root.rtl ? @image-url("icons/Back.svg") : @image-url("icons/Next.svg");
+            tint: Theme.on-surface;
+        }
+        if !entry.submenu && entry.shortcut != "": Rectangle { layout-order: (root.rtl) ? -80000 : 0;
+            cross-axis-self-alignment: center;
+            width: shortcut.preferred-width + 4px;
+            height: shortcut.preferred-height + 4px;
+            border-radius: 1px;
+            background: Theme.on-background.with-alpha(0.05);
+            shortcut := Text { horizontal-alignment: root.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                text: entry.shortcut;
+                color: Theme.on-background;
+                font-size: Theme.xs;
+            }
+        }
+    }
+    area := TouchArea {
+        enabled: !entry.separator;
+        clicked => {
+            if (entry.enabled) { root.activated(); }
+        }
+        changed has-hover => {
+            if (self.has-hover) { root.hovered(); }
+        }
+    }
+}
+
+// `SubMenu`: at least 120 px, as wide as its widest line, the surface color with a 24 px
+// shadow. Menus of the menu bar have square corners (`LocalMenuBoxClip`), the others 6 px.
+// `header`: `RenderOptions`' title line, 200 px wide, padding 12 x 8, then a separator.
+export component MenuBox inherits Rectangle {
+    in property <[MenuEntry]> entries;
+    in property <string> open-id;
+    in property <string> header;
+    in property <length> radius: Theme.radius;
+    in property <bool> rtl: T.rtl;
+    callback hovered(MenuEntry, length);
+    callback activated(MenuEntry, length);
+    width: max(120px, column.preferred-width);
+    height: column.preferred-height;
+    background: Theme.surface;
+    border-width: 1px;
+    border-color: Theme.rim;
+    drop-shadow-blur: 24px;
+    drop-shadow-color: #0000007F;
+    border-radius: root.radius;
+    clip: true;
+    // Takes the clicks between the lines, so they do not close the menu.
+    TouchArea { }
+    column := VerticalLayout {
+        if root.header != "": VerticalLayout {
+            width: 200px;
+            // 8 + the 16 px line of a 12 sp Compose text + 8.
+            Rectangle {
+                height: 32px;
+                clip: true;
+                header-text := Text { horizontal-alignment: root.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                    x: root.rtl ? parent.width - self.width - 12px : 12px;
+                    text: root.header;
+                    color: Theme.on-surface;
+                    font-size: Theme.base;
+                }
+            }
+            Rectangle {
+                height: 1px;
+                background: Theme.on-surface.with-alpha(0.05);
+            }
+        }
+        for e in root.entries: MenuRow {
+            rtl: root.rtl;
+            entry: e;
+            open: e.submenu && e.id == root.open-id;
+            hovered => { root.hovered(e, self.y); }
+            activated => { root.activated(e, self.y); }
+        }
+    }
+}
+
+// `ActionIconWithLabel`: with `showIconLabels` the icon over its title; without, a larger icon
+// (Kotlin 16 to 24 dp, 8 to 12 dp padding; here 14 to 21 px in the 36 px cell) and the title as
+// a tooltip after 500 ms of hover (`OptionalTooltip`), also on a disabled button.
+// `show-tip` gives the button's center, its top and the text, an empty text when the pointer
+// leaves.
+component ToolButton inherits Rectangle {
+    in property <image> icon;
+    in property <string> text;
+    in property <bool> enabled: true;
+    in property <bool> show-label: true;
+    callback clicked();
+    callback show-tip(length, length, string);
+    property <bool> tip-shown;
+    width: root.show-label ? max(52px, label.preferred-width + 14px) : 42px;
+    height: 36px;
+    border-radius: Theme.radius;
+    background: area.has-hover && root.enabled ? Theme.hover : transparent;
+    VerticalLayout {
+        alignment: center;
+        spacing: 3px;
+        HorizontalLayout {
+            alignment: center;
+            Icon {
+                source: root.icon;
+                width: root.show-label ? 14px : 21px;
+                height: self.width;
+                tint: root.enabled ? Theme.on-background : Theme.dim.with-alpha(0.35);
+            }
+        }
+        label := Text {
+            visible: root.show-label;
+            height: root.show-label ? self.preferred-height : 0;
+            text: root.text;
+            horizontal-alignment: center;
+            font-size: Theme.tiny + 1px;
+            font-weight: root.enabled ? 600 : 400;
+            color: root.enabled ? Theme.on-background : Theme.dim.with-alpha(0.45);
+        }
+    }
+    area := TouchArea {
+        clicked => {
+            if (root.enabled) {
+                root.clicked();
+            }
+        }
+        changed has-hover => {
+            if (!self.has-hover && root.tip-shown) {
+                root.tip-shown = false;
+                root.show-tip(0, 0, "");
+            }
+        }
+    }
+    Timer {
+        interval: 500ms;
+        running: area.has-hover && !root.show-label && root.text != "" && !root.tip-shown;
+        triggered => {
+            root.tip-shown = true;
+            root.show-tip(root.absolute-position.x + root.width / 2, root.absolute-position.y, root.text);
+        }
+    }
+}
+
+component ToolSeparator inherits Rectangle {
+    width: 1px;
+    height: 34px;
+    background: Theme.border;
+}
+
+component SideRow inherits Rectangle {
+    in property <SideItem> item;
+    in property <bool> active;
+    in property <bool> bold;
+    in property <length> indent;
+    in property <bool> chevron;
+    in property <bool> chevron-up;
+    callback clicked();
+    // A right press: the options of the category or queue at the pointer.
+    callback context(length, length);
+    // Dragged downloads are over it (`dropDownloadItemsHere`): the pointer moved on it, it is
+    // the target, and 500 ms later its tooltip shows at the point.
+    callback hovered();
+    in property <bool> drop-over;
+    callback drop-waited(length, length);
+    // `draggableHandle`: the grip at the end, on hover; the pointer's place from the row's top.
+    in property <bool> has-grip;
+    in property <bool> gripped;
+    callback grip-pressed();
+    callback grip-moved(length);
+    callback grip-released();
+    property <float> glow: abs(mod(animation-tick() / 1000ms, 2) - 1);
+    height: bold ? 32px : 30px;
+    Rectangle {
+        x: 5px;
+        y: 1px;
+        width: parent.width - 10px;
+        height: parent.height - 2px;
+        border-radius: Theme.radius;
+        background: root.active ? Theme.chosen-row
+            : area.has-hover ? Theme.hover : transparent;
+        border-width: root.active ? 1px : 0px;
+        border-color: Theme.primary-variant.with-alpha(0.55);
+    }
+    HorizontalLayout {
+        padding-left: T.rtl ? 12px : root.indent;
+        padding-right: T.rtl ? root.indent : 12px;
+        spacing: 6px;
+        Icon { layout-order: T.rtl ? -10000 : 0;
+            cross-axis-self-alignment: center;
+            source: root.item.icon;
+            width: root.bold ? 16px : 14px;
+            height: root.bold ? 16px : 14px;
+        }
+        Text { layout-order: T.rtl ? -20000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+            text: root.item.title;
+            overflow: elide;
+            vertical-alignment: center;
+            color: Theme.on-background;
+            font-size: root.bold ? 14px : Theme.font-size - 1px;
+            font-weight: root.bold && root.active ? 700 : 400;
+        }
+        Rectangle { layout-order: T.rtl ? -30000 : 0; horizontal-stretch: 1; }
+        Text { layout-order: T.rtl ? -40000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+            visible: root.item.count != "";
+            text: root.item.count;
+            vertical-alignment: center;
+            color: Theme.on-background;
+            font-size: Theme.font-size - 1px;
+        }
+        if root.chevron: Icon { layout-order: T.rtl ? -50000 : 0;
+            cross-axis-self-alignment: center;
+            source: root.chevron-up ? @image-url("icons/Up.svg") : @image-url("icons/Down.svg");
+            width: 10px;
+            height: 10px;
+            tint: Theme.dim;
+        }
+    }
+    area := TouchArea {
+        clicked => { root.clicked(); }
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down && e.button == PointerEventButton.right) {
+                root.context(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+            }
+            if (e.kind == PointerEventKind.move) {
+                root.hovered();
+            }
+        }
+    }
+    if root.has-grip: Rectangle {
+        x: T.rtl ? 4px : root.width - self.width - 4px;
+        width: 16px;
+        height: 16px;
+        opacity: root.gripped ? 1 : (area.has-hover || grip-area.has-hover) && !root.drop-over ? 0.5 : 0;
+        animate opacity { duration: 150ms; }
+        Icon { source: @image-url("icons/Grip.svg"); width: 16px; height: 16px; }
+        grip-area := TouchArea {
+            pointer-event(e) => {
+                if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) { root.grip-pressed(); }
+                if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) { root.grip-released(); }
+                if (e.kind == PointerEventKind.move) { root.hovered(); }
+            }
+            moved => { root.grip-moved(self.mouse-y + parent.y); }
+        }
+    }
+    if root.drop-over: Rectangle {
+        border-width: 1px;
+        border-color: Theme.primary.mix(Theme.secondary, 1 - root.glow);
+        property <bool> waited;
+        Timer {
+            interval: 500ms;
+            running: !parent.waited;
+            triggered => {
+                parent.waited = true;
+                root.drop-waited(root.absolute-position.x + root.width / 2, root.absolute-position.y);
+            }
+        }
+    }
+}
+
+export component MainWindow inherits Window {
+    default-font-family: T.font;
+    title: "Atlas Download Manager";
+    icon: @image-url("icons/AppIcon.svg");
+    no-frame: true;
+    preferred-width: 1000px;
+    preferred-height: 500px;
+    min-width: 700px;
+    min-height: 360px;
+    background: Theme.window;
+    default-font-size: Theme.font-size;
+
+    in property <[DownloadRow]> rows;
+    // `NotificationArea` of the home page.
+    in property <[NotificationRow]> notifications;
+    in property <[SideItem]> categories;
+    in property <[SideItem]> queues;
+    // Downloads are dragged over the window; the key of the category or queue under them; Rust
+    // moves them there on the drop.
+    in property <bool> items-dragging;
+    in-out property <string> drop-key;
+    callback items-dropped(string);
+    changed drop-key => { root.button-tip = ""; }
+    // Text or files of another program are over it, with this many links.
+    in property <bool> drop-open;
+    in property <int> drop-links;
+    // The selected rows are dragged.
+    callback rows-dragged();
+    // `reorderCategory(from, to)`; the place of the category held by its grip, -1 for none.
+    callback category-moved(int, int);
+    property <int> category-at: -1;
+    in property <SideItem> all-item;
+    in property <SideItem> finished-item;
+    in property <SideItem> unfinished-item;
+    in property <SideItem> queues-item;
+    // `categoriesWidth`, 0 to 500 px; Rust saves it when a drag of the handle ends.
+    in-out property <length> side-width: 185px;
+    callback side-resized();
+    in-out property <string> filter: "all";
+    in property <bool> can-resume;
+    in property <bool> can-pause;
+    in property <bool> can-remove;
+    in property <bool> can-stop-all;
+    in property <bool> queue-active;
+    in property <string> active-count: "0";
+    in property <string> total-speed: "0";
+    in property <string> speed-unit: "B/s";
+    // The selection (`selectionList`): the rows with `checked`; the footer shows its count of
+    // the list and its size (`selectionContentSize`).
+    in property <bool> all-selected;
+    in property <int> selection-count;
+    in property <int> total-count;
+    in property <string> selection-size;
+    in property <string> selection-unit;
+    // A left press on a row with Ctrl or Shift, a double click, a click on the empty list.
+    callback row-pressed(int, bool, bool);
+    callback row-double-clicked(int);
+    callback select-all(bool);
+    // `shortcutManager`: `delete`, `escape`, `ctrl+a`, `ctrl+n` ...
+    callback shortcut(string);
+    in-out property <string> search;
+    in property <bool> window-maximized;
+    // `isWindowFocused`: the title and the window buttons dim while another window is active.
+    in property <bool> window-active: true;
+    // `mergeTopBarWithTitleBar`: the menus and the search box in the title bar while the
+    // window is wider than 700 px, else in a top bar under it.
+    in property <bool> merge-top-bar: true;
+    // Rust sets `wide` from the window size (a binding on `width` would loop through the
+    // layout).
+    in property <bool> wide: true;
+    property <bool> merged: root.merge-top-bar && root.wide;
+    // The tooltip of a window button (`SystemButtonTooltip`): its center and text.
+    property <length> button-tip-x;
+    property <string> button-tip;
+    // A toolbar button's tooltip (`Tooltip` at `TopCenter`): centered above the button, 4 px
+    // off its top; `button-tip-y` is the button's top, 0 for a window button's tooltip.
+    property <length> button-tip-y;
+    function show-button-tip(x: length, text: string) {
+        root.button-tip-x = x;
+        root.button-tip-y = 0;
+        root.button-tip = text;
+    }
+    function show-tool-tip(x: length, y: length, text: string) {
+        root.button-tip-x = x;
+        root.button-tip-y = y;
+        root.button-tip = text;
+    }
+    // `showIconLabels`: the toolbar's titles under the icons, else as tooltips.
+    in property <bool> show-icon-labels: true;
+
+    callback resume();
+    callback pause();
+    callback remove();
+    callback stop-all();
+    callback start-queue();
+    callback stop-queue();
+    callback open-queues();
+    callback toggle-check(int, bool);
+    callback filter-changed();
+    callback search-edited();
+    callback drag-window();
+    callback minimize-window();
+    callback maximize-window();
+    callback close-window();
+
+    // The open prompt (`DeletePromptState`, `ConfirmPromptState`); Rust sets the texts and
+    // `prompt-kind`, and hears the answer.
+    in-out property <bool> prompt-open;
+    in property <string> prompt-kind;
+    in property <string> prompt-title;
+    in property <string> prompt-text;
+    in property <string> prompt-check-text;
+    in-out property <bool> prompt-checked;
+    in property <string> prompt-confirm: T.s("ok");
+    in property <bool> prompt-danger;
+    callback prompt-confirmed(string, bool);
+
+    // The menu bar (`HomeComponent.menu`): `open-menu` is the open title (-1 none); Rust fills
+    // `menu1` for it and `menu2`, `menu3` for the open sub menus (`open-submenu`).
+    in-out property <int> open-menu: -1;
+    in property <[MenuEntry]> menu1;
+    in property <[MenuEntry]> menu2;
+    in property <[MenuEntry]> menu3;
+    in-out property <string> sub1-id;
+    in-out property <string> sub2-id;
+    callback fill-menu(int);
+    callback open-submenu(int, string);
+    callback menu-action(string);
+    property <length> menu1-x;
+    // The download options (`ShowDownloadOptions`): opened by a right click on a row, at the
+    // pointer; its sub menus use `menu2`, `menu3` and `sub1-id`, `sub2-id` too.
+    in-out property <bool> ctx-open;
+    in property <string> ctx-title;
+    in property <[MenuEntry]> ctx-items;
+    in-out property <length> ctx-x;
+    in-out property <length> ctx-y;
+    callback row-context(int);
+    // `showCategoryOptions` / `showQueueOptions`: the side bar row's key (`cat:<id>`,
+    // `queue:<id>`, `all`, `finished`, `unfinished`, `queues`).
+    callback side-context(string);
+    function open-side(key: string, x: length, y: length) {
+        root.close-menus();
+        root.ctx-x = x;
+        root.ctx-y = y;
+        root.side-context(key);
+        root.ctx-open = true;
+    }
+    property <length> sub1-y;
+    property <length> sub2-y;
+
+    function show-menu(index: int, x: length) {
+        root.sub1-id = "";
+        root.sub2-id = "";
+        root.menu1-x = x;
+        root.fill-menu(index);
+        root.open-menu = index;
+    }
+    function close-menus() {
+        root.open-menu = -1;
+        root.ctx-open = false;
+        root.sub1-id = "";
+        root.sub2-id = "";
+    }
+
+    property <bool> all-open: true;
+    property <bool> queues-open: true;
+
+    init => { keys.focus(); }
+    keys := FocusScope {
+    key-pressed(e) => {
+        if (e.text == Key.Delete) { root.shortcut("delete"); return accept; }
+        if (e.text == Key.Escape) {
+            // An open menu takes it, else the selection goes.
+            if (root.open-menu >= 0 || root.ctx-open || Columns.menu-open) {
+                root.close-menus();
+                Columns.menu-open = false;
+            } else {
+                root.shortcut("escape");
+            }
+            return accept;
+        }
+        if (e.modifiers.control) {
+            if (e.modifiers.alt && (e.text == "s" || e.text == "S")) { root.shortcut("ctrl+alt+s"); return accept; }
+            if (e.text == "a" || e.text == "A") { root.shortcut("ctrl+a"); return accept; }
+            if (e.text == "n" || e.text == "N") { root.shortcut("ctrl+n"); return accept; }
+            if (e.text == "v" || e.text == "V") { root.shortcut("ctrl+v"); return accept; }
+            if (e.text == "c" || e.text == "C") { root.shortcut("ctrl+c"); return accept; }
+            if (e.text == "q" || e.text == "Q") { root.shortcut("ctrl+q"); return accept; }
+            if (e.text == "o" || e.text == "O") { root.shortcut("ctrl+o"); return accept; }
+            if (e.text == "f" || e.text == "F") { root.shortcut("ctrl+f"); return accept; }
+            if (e.text == "e" || e.text == "E") { root.shortcut("ctrl+e"); return accept; }
+            if (e.text == "p" || e.text == "P") { root.shortcut("ctrl+p"); return accept; }
+            if (e.text == "r" || e.text == "R") { root.shortcut("ctrl+r"); return accept; }
+            if (e.text == "i" || e.text == "I") { root.shortcut("ctrl+i"); return accept; }
+        }
+        reject
+    }
+    VerticalLayout {
+        // Title bar (`CommonTitleBarContent`): 16 px, the 16 px icon, 8 px. Merged
+        // (`mergeTopBarWithTitleBar` and wider than 700): the menus, 8 px, the title centered in
+        // the room left with 32 px at its end, the search box, 8 px. Not merged: the title after
+        // the icon. Then the window buttons. The menus and the search box are drawn once, over
+        // the place kept for them here or in the top bar below.
+        title-bar := Rectangle { // ltr: the title bar keeps its direction (`WithTitleBarDirection`).
+            height: 33px;
+            TouchArea {
+                pointer-event(e) => {
+                    if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) {
+                        root.drag-window();
+                    }
+                }
+                double-clicked => { root.maximize-window(); }
+            }
+            HorizontalLayout {
+                padding-top: 1px;
+                Rectangle { width: 16px; }
+                Image {
+                    y: (parent.height - self.height) / 2;
+                    source: @image-url("icons/AppIcon.svg");
+                    width: 16px;
+                    height: 16px;
+                }
+                Rectangle { width: 8px; }
+                if root.merged: Rectangle { width: menus.preferred-width; }
+                if root.merged: Rectangle { width: 8px; }
+                Rectangle {
+                    horizontal-stretch: 1;
+                    // `Title`: one line, ellipsis, at half alpha while the window is not focused.
+                    Text {
+                        x: root.merged ? max(0px, (parent.width - 32px - self.width) / 2) : 0px;
+                        width: min(self.preferred-width, parent.width - (root.merged ? 32px : 0px));
+                        text: root.title;
+                        overflow: elide;
+                        vertical-alignment: center;
+                        color: Theme.on-background.with-alpha(root.window-active ? 1 : 0.5);
+                        animate color { duration: 150ms; }
+                        font-size: Theme.base;
+                    }
+                }
+                if root.merged: Rectangle { width: search.width; }
+                if root.merged: Rectangle { width: 8px; }
+                WindowButton {
+                    tip: T.s("window_minimize");
+                    active: root.window-active;
+                    icon: @image-url("icons/WindowMinimize.svg");
+                    clicked => { root.minimize-window(); }
+                    show-tip(x, t) => { root.show-button-tip(x, t); }
+                }
+                WindowButton {
+                    tip: root.window-maximized ? T.s("window_restore") : T.s("window_maximize");
+                    active: root.window-active;
+                    icon: root.window-maximized ? @image-url("icons/WindowFloating.svg") : @image-url("icons/WindowMaximize.svg");
+                    clicked => { root.maximize-window(); }
+                    show-tip(x, t) => { root.show-button-tip(x, t); }
+                }
+                WindowButton {
+                    tip: T.s("window_close");
+                    active: root.window-active;
+                    icon: @image-url("icons/WindowClose.svg");
+                    danger: true;
+                    clicked => { root.close-window(); }
+                    show-tip(x, t) => { root.show-button-tip(x, t); }
+                }
+            }
+        }
+        // `TopBar` when not merged: 4 px, the menus and the search box at 16 px from the sides,
+        // 6 px.
+        if !root.merged: VerticalLayout { // ltr: the top bar too (`HomePage`).
+            padding-top: 4px;
+            padding-bottom: 6px;
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                height: 32px;
+                Rectangle { width: menus.preferred-width; }
+                Rectangle { horizontal-stretch: 1; }
+                Rectangle { width: search.width; }
+            }
+        }
+        // The line under the bars.
+        Rectangle { height: 1px; background: Theme.border; }
+        // A grid, not a `Row`: the rows of the list are flexboxes, whose height a flexbox here
+        // would ask at a width it computes from them.
+        GridLayout {
+            padding-top: 6px;
+            // Side bar: `side-width`, then 8 px. Dragged narrower than its rows it is cut at its end.
+            Rectangle {
+                row: 0;
+                col: T.rtl ? 2 : 0;
+                width: root.side-width + 8px;
+                // `verticalScroll`; the grips need the drags.
+                side-bar := Flickable {
+                    x: T.rtl ? 8px : 0px;
+                    width: root.side-width;
+                    mouse-drag-pan-enabled: false;
+                    content-width: self.width;
+                    content-height: side-rows.height;
+                    side-rows := VerticalLayout {
+                        x: T.rtl ? side-bar.width - self.width : 0px;
+                        y: 0;
+                        width: max(side-bar.width, 90px);
+                        height: max(side-bar.height, self.preferred-height);
+                        padding-left: T.rtl ? 0px : 16px;
+                        padding-right: T.rtl ? 16px : 0px;
+                        padding-bottom: 8px;
+                        spacing: 8px;
+                        Rectangle {
+                            border-radius: Theme.card;
+                            border-width: 1px;
+                            border-color: Theme.rim;
+                            background: Theme.bubble;
+                            VerticalLayout {
+                                padding-top: 2px;
+                                padding-bottom: 4px;
+                                SideRow {
+                                    item: root.all-item;
+                                    context(x, y) => { root.open-side("all", x, y); }
+                                    bold: true;
+                                    indent: 14px;
+                                    active: root.filter == "all";
+                                    chevron: true;
+                                    chevron-up: root.all-open;
+                                    clicked => {
+                                        if (root.filter == "all") { root.all-open = !root.all-open; }
+                                        root.filter = "all";
+                                        root.filter-changed();
+                                    }
+                                }
+                                if root.all-open: VerticalLayout {
+                                    for c[i] in root.categories: SideRow {
+                                        item: c;
+                                        hovered => { if (root.items-dragging) { root.drop-key = c.key; } }
+                                        drop-over: root.items-dragging && root.drop-key == c.key;
+                                        drop-waited(x, y) => { root.show-tool-tip(x, y, T.s("move_to_this_category")); }
+                                        has-grip: true;
+                                        gripped: root.category-at == i;
+                                        grip-pressed => { root.category-at = i; }
+                                        grip-released => { root.category-at = -1; }
+                                        grip-moved(y) => {
+                                            // The rows stay, their categories move: `i` is where it began.
+                                            if (root.category-at >= 0) {
+                                                self.move-to(max(0, min(root.categories.length - 1, i + floor(y / self.height))));
+                                            }
+                                        }
+                                        function move-to(to: int) {
+                                            if (to != root.category-at) {
+                                                root.category-moved(root.category-at, to);
+                                                root.category-at = to;
+                                            }
+                                        }
+                                        context(x, y) => { root.open-side(c.key, x, y); }
+                                        indent: 30px;
+                                        active: root.filter == c.key;
+                                        clicked => {
+                                            root.filter = c.key;
+                                            root.filter-changed();
+                                        }
+                                    }
+                                }
+                                SideRow {
+                                    item: root.finished-item;
+                                    context(x, y) => { root.open-side("finished", x, y); }
+                                    bold: true;
+                                    indent: 14px;
+                                    active: root.filter == "finished";
+                                    chevron: true;
+                                    clicked => {
+                                        root.filter = "finished";
+                                        root.filter-changed();
+                                    }
+                                }
+                                SideRow {
+                                    item: root.unfinished-item;
+                                    context(x, y) => { root.open-side("unfinished", x, y); }
+                                    bold: true;
+                                    indent: 14px;
+                                    active: root.filter == "unfinished";
+                                    chevron: true;
+                                    clicked => {
+                                        root.filter = "unfinished";
+                                        root.filter-changed();
+                                    }
+                                }
+                            }
+                        }
+                        Rectangle {
+                            border-radius: Theme.card;
+                            border-width: 1px;
+                            border-color: Theme.rim;
+                            background: Theme.bubble;
+                            VerticalLayout {
+                                padding-top: 2px;
+                                padding-bottom: 4px;
+                                SideRow {
+                                    item: root.queues-item;
+                                    context(x, y) => { root.open-side("queues", x, y); }
+                                    bold: true;
+                                    indent: 14px;
+                                    chevron: true;
+                                    chevron-up: root.queues-open;
+                                    clicked => { root.queues-open = !root.queues-open; }
+                                }
+                                if root.queues-open: VerticalLayout {
+                                    for q in root.queues: SideRow {
+                                        item: q;
+                                        hovered => { if (root.items-dragging) { root.drop-key = q.key; } }
+                                        drop-over: root.items-dragging && root.drop-key == q.key;
+                                        drop-waited(x, y) => { root.show-tool-tip(x, y, T.s("move_to_this_queue")); }
+                                        context(x, y) => { root.open-side(q.key, x, y); }
+                                        indent: 30px;
+                                        active: root.filter == q.key;
+                                        clicked => {
+                                            root.filter = q.key;
+                                            root.filter-changed();
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        Rectangle { vertical-stretch: 1; }
+                    }
+                }
+            }
+            // `Handle`: drags the width of the side bar.
+            Rectangle {
+                row: 0;
+                col: 1;
+                width: 5px;
+                background: Theme.on-background.with-alpha(side-handle.has-hover || side-handle.pressed ? 0.12 : 0);
+                animate background { duration: 150ms; }
+                side-handle := TouchArea {
+                    // The width and the pointer's place in the window when it was pressed.
+                    property <length> start-width;
+                    property <length> start-x;
+                    mouse-cursor: ew-resize;
+                    pointer-event(e) => {
+                        if (e.button == PointerEventButton.left && e.kind == PointerEventKind.down) {
+                            self.start-width = root.side-width;
+                            self.start-x = self.absolute-position.x + self.mouse-x;
+                        }
+                        if ((e.button == PointerEventButton.left && e.kind == PointerEventKind.up) || e.kind == PointerEventKind.cancel) {
+                            root.side-resized();
+                        }
+                    }
+                    moved => {
+                        root.side-width = max(0px, min(500px, self.start-width
+                            + (self.absolute-position.x + self.mouse-x - self.start-x) * (T.rtl ? -1 : 1)));
+                    }
+                }
+            }
+
+            // Toolbar, list, footer
+            VerticalLayout {
+                row: 0;
+                col: T.rtl ? 0 : 2;
+                // The toolbar is cut when it does not fit; the table keeps the width there is.
+                min-width: 0px;
+                horizontal-stretch: 1;
+                padding-left: T.rtl ? 18px : 6px;
+                padding-right: T.rtl ? 6px : 18px;
+                Rectangle {
+                height: 40px;
+                clip: true;
+                HorizontalLayout {
+                    x: T.rtl ? parent.width - self.width : 0px;
+                    width: max(parent.width, self.min-width);
+                    height: 40px;
+                    spacing: 6px;
+                    alignment: T.rtl ? LayoutAlignment.end : LayoutAlignment.start;
+                    cross-axis-alignment: center;
+                    // 2 px from the top of the 40 px bar: a 36 px cell, the button at its top.
+                    Rectangle { layout-order: T.rtl ? -10000 : 0;
+                        width: clamp(new-row.preferred-width, 126px, 210px);
+                        height: 36px;
+                    Rectangle {
+                        y: 0;
+                        height: 32px;
+                        border-radius: self.height / 2;
+                        background: new-area.has-hover ? Theme.accent-hover : Theme.accent;
+                        border-width: 1px;
+                        border-color: white.with-alpha(0.25);
+                        new-area := TouchArea { clicked => { root.menu-action("new-download"); } }
+                        new-row := HorizontalLayout {
+                            padding-left: T.rtl ? 4px : 8px;
+                            padding-right: T.rtl ? 8px : 4px;
+                            spacing: 8px;
+                            Icon { layout-order: T.rtl ? -10000 : 0;
+                                cross-axis-self-alignment: center;
+                                source: @image-url("icons/AddLink.svg");
+                                width: 15px;
+                                height: 15px;
+                                tint: white;
+                            }
+                            Text { layout-order: T.rtl ? -20000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                                text: T.s("new_download");
+                                overflow: elide;
+                                vertical-alignment: center;
+                                color: white;
+                                font-size: Theme.small - 1px;
+                                font-weight: 600;
+                            }
+                            Rectangle { layout-order: T.rtl ? -30000 : 0;
+                                cross-axis-self-alignment: center;
+                                width: 24px;
+                                height: 24px;
+                                border-radius: 12px;
+                                background: white.with-alpha(0.22);
+                                Icon {
+                                    source: @image-url("icons/DownSpeed.svg");
+                                    width: 14px;
+                                    height: 14px;
+                                    tint: white;
+                                }
+                            }
+                        }
+                    }
+                    }
+                    ToolSeparator { layout-order: T.rtl ? -20000 : 0; }
+                    ToolButton { layout-order: T.rtl ? -30000 : 0; show-label: root.show-icon-labels; show-tip(x, y, t) => { root.show-tool-tip(x, y, t); } icon: @image-url("icons/Resume.svg"); text: T.s("resume"); enabled: root.can-resume; clicked => { root.resume(); } }
+                    ToolButton { layout-order: T.rtl ? -40000 : 0; show-label: root.show-icon-labels; show-tip(x, y, t) => { root.show-tool-tip(x, y, t); } icon: @image-url("icons/Pause.svg"); text: T.s("pause"); enabled: root.can-pause; clicked => { root.pause(); } }
+                    ToolSeparator { layout-order: T.rtl ? -50000 : 0; }
+                    ToolButton { layout-order: T.rtl ? -60000 : 0; show-label: root.show-icon-labels; show-tip(x, y, t) => { root.show-tool-tip(x, y, t); } icon: @image-url("icons/QueueStart.svg"); text: T.s("start_queue"); enabled: !root.queue-active; clicked => { root.start-queue(); } }
+                    ToolButton { layout-order: T.rtl ? -70000 : 0; show-label: root.show-icon-labels; show-tip(x, y, t) => { root.show-tool-tip(x, y, t); } icon: @image-url("icons/QueueStop.svg"); text: T.s("stop_queue"); enabled: root.queue-active; clicked => { root.stop-queue(); } }
+                    ToolButton { layout-order: T.rtl ? -80000 : 0; show-label: root.show-icon-labels; show-tip(x, y, t) => { root.show-tool-tip(x, y, t); } icon: @image-url("icons/Queue.svg"); text: T.s("queues"); clicked => { root.open-queues(); } }
+                    ToolSeparator { layout-order: T.rtl ? -90000 : 0; }
+                    ToolButton { layout-order: T.rtl ? -100000 : 0; show-label: root.show-icon-labels; show-tip(x, y, t) => { root.show-tool-tip(x, y, t); } icon: @image-url("icons/Stop.svg"); text: T.s("stop_all"); enabled: root.can-stop-all; clicked => { root.stop-all(); } }
+                    ToolSeparator { layout-order: T.rtl ? -110000 : 0; }
+                    ToolButton { layout-order: T.rtl ? -120000 : 0; show-label: root.show-icon-labels; show-tip(x, y, t) => { root.show-tool-tip(x, y, t); } icon: @image-url("icons/Delete.svg"); text: T.s("delete"); enabled: root.can-remove; clicked => { root.remove(); } }
+                    ToolSeparator { layout-order: T.rtl ? -130000 : 0; }
+                    ToolButton { layout-order: T.rtl ? -140000 : 0; show-label: root.show-icon-labels; show-tip(x, y, t) => { root.show-tool-tip(x, y, t); } icon: @image-url("icons/Settings.svg"); text: T.s("settings"); clicked => { root.menu-action("settings"); } }
+                }
+                }
+                Rectangle { height: 4px; }
+                // Table. The number of a cell is its place in `table::DOWNLOADS`.
+                table := Table {
+                    vertical-stretch: 1;
+                    rows-height: root.rows.length * 41px;
+                    all-selected: root.all-selected;
+                    empty-text: T.s("list_is_empty");
+                    select-all(on) => { root.select-all(on); }
+                    // A click on the empty area clears the selection.
+                    empty-clicked => {
+                        keys.focus();
+                        root.select-all(false);
+                    }
+                    VerticalLayout {
+                        x: 0;
+                        y: 0;
+                        width: table.row-width;
+                        alignment: start;
+                        for row in root.rows: Rectangle {
+                            height: 41px;
+                            // A selected row: a 1 px border and the background, both of the
+                            // text color fading to the bottom right (`selectionGradient`).
+                            Rectangle {
+                                y: 1px;
+                                height: parent.height - 2px;
+                                border-radius: Theme.radius;
+                                background: row.checked
+                                    ? @linear-gradient(135deg, Theme.primary.with-alpha(0.55) 0%, Theme.primary.with-alpha(0.22) 100%)
+                                    : transparent;
+                                Rectangle {
+                                    x: T.rtl ? parent.width - self.width - 1px : 1px;
+                                    y: 1px;
+                                    width: parent.width - 2px;
+                                    height: parent.height - 2px;
+                                    border-radius: Theme.radius - 1px;
+                                    background: row.checked
+                                        ? Theme.on-background.with-alpha(0.05)
+                                        : row-area.has-hover ? Theme.hover : transparent;
+                                }
+                            }
+                            row-area := TouchArea {
+                                property <bool> dragged;
+                                // A press on one of several selected rows may drag them
+                                // all: it selects this one only when it comes up here.
+                                property <bool> waits;
+                                moved => {
+                                    if (!self.dragged && row.checked
+                                        && (abs(self.mouse-x - self.pressed-x) > 8px || abs(self.mouse-y - self.pressed-y) > 8px)) {
+                                        self.dragged = true;
+                                        root.rows-dragged();
+                                    }
+                                }
+                                pointer-event(e) => {
+                                    if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) {
+                                        keys.focus();
+                                        self.dragged = false;
+                                        self.waits = row.checked && root.selection-count > 1 && !e.modifiers.control && !e.modifiers.shift;
+                                        if (!self.waits) {
+                                            root.row-pressed(row.id, e.modifiers.control, e.modifiers.shift);
+                                        }
+                                    }
+                                    if (e.kind == PointerEventKind.up && e.button == PointerEventButton.left && self.waits) {
+                                        self.waits = false;
+                                        if (!self.dragged && self.has-hover) {
+                                            root.row-pressed(row.id, false, false);
+                                        }
+                                    }
+                                    if (e.kind == PointerEventKind.down && e.button == PointerEventButton.right) {
+                                        root.ctx-x = self.absolute-position.x + self.mouse-x;
+                                        root.ctx-y = self.absolute-position.y + self.mouse-y;
+                                        root.sub1-id = "";
+                                        root.sub2-id = "";
+                                        root.row-context(row.id);
+                                        root.ctx-open = true;
+                                    }
+                                }
+                            }
+                            CheckCell {
+                                at: Columns.cells[0];
+                                row-width: table.row-width;
+                                checked: row.checked;
+                                toggled(on) => { root.toggle-check(row.id, on); }
+                            }
+                            // Name: file icon, the name and its group under it.
+                            Cell {
+                                at: Columns.cells[1];
+                                row-width: table.row-width;
+                                HorizontalLayout {
+                                    spacing: 8px;
+                                    padding-left: 4px;
+                                    padding-right: 4px;
+                                    Icon { layout-order: T.rtl ? -10000 : 0;
+                                        cross-axis-self-alignment: center;
+                                        source: @image-url("icons/File.svg");
+                                        width: 15px;
+                                        height: 15px;
+                                    }
+                                    VerticalLayout { layout-order: T.rtl ? -20000 : 0;
+                                        horizontal-stretch: 1;
+                                        alignment: center;
+                                        Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                                            text: row.name;
+                                            overflow: elide;
+                                            color: Theme.on-background;
+                                            font-size: Theme.font-size - 1px;
+                                        }
+                                        Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                                            text: row.group;
+                                            overflow: elide;
+                                            color: Theme.dim;
+                                            font-size: Theme.tiny - 1px;
+                                        }
+                                    }
+                                }
+                            }
+                            TextCell { at: Columns.cells[2]; row-width: table.row-width; text: row.size; }
+                            // `ProgressAndPercent`: the bar is 5 px, 2.5 px under the text.
+                            if row.bar > 0: Cell {
+                                at: Columns.cells[3];
+                                row-width: table.row-width;
+                                VerticalLayout {
+                                    alignment: center;
+                                    spacing: 2.5px;
+                                    padding-left: T.rtl ? 16px : 4px; padding-right: T.rtl ? 4px : 16px;
+                                    Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                                        text: row.status;
+                                        overflow: elide;
+                                        color: row.kind == 2 ? Theme.error : Theme.on-background;
+                                        font-size: Theme.small;
+                                    }
+                                    Rectangle {
+                                        height: 5px;
+                                        border-radius: 2.5px;
+                                        background: Theme.border;
+                                        Rectangle {
+                                            x: T.rtl ? parent.width - self.width - 0 : 0;
+                                            width: parent.width * row.progress;
+                                            animate width { duration: 100ms; }
+                                            border-radius: 2.5px;
+                                            background: row.bar == 2 ? @linear-gradient(90deg, Theme.warning 0%, Theme.warning-end 100%)
+                                                : row.bar == 3 ? @linear-gradient(90deg, Theme.error 0%, Theme.error-end 100%)
+                                                : row.bar == 4 ? @linear-gradient(90deg, Theme.info 0%, Theme.info-end 100%)
+                                                : @linear-gradient(90deg, Theme.primary 0%, Theme.secondary 100%);
+                                        }
+                                    }
+                                }
+                            }
+                            if row.bar == 0: TextCell {
+                                at: Columns.cells[3];
+                                row-width: table.row-width;
+                                text: row.status;
+                                tint: row.kind == 1 ? Theme.success : row.kind == 2 ? Theme.error : Theme.on-background;
+                            }
+                            TextCell { at: Columns.cells[4]; row-width: table.row-width; text: row.speed; }
+                            TextCell { at: Columns.cells[5]; row-width: table.row-width; text: row.time-left; }
+                            TextCell { at: Columns.cells[6]; row-width: table.row-width; text: row.date; }
+                            TextCell { at: Columns.cells[7]; row-width: table.row-width; text: row.started; }
+                            TextCell { at: Columns.cells[8]; row-width: table.row-width; text: row.finished; }
+                            TextCell { at: Columns.cells[9]; row-width: table.row-width; text: row.location; }
+                        }
+                    }
+                }
+                // Footer: active downloads and total speed.
+                Rectangle {
+                    height: 30px;
+                    border-width: 0px;
+                    Rectangle { y: 0; height: 1px; background: Theme.border; }
+                    HorizontalLayout {
+                        padding-left: 16px;
+                        padding-right: 16px;
+                        spacing: 8px;
+                        if root.selection-count > 0: FooterItem { layout-order: T.rtl ? -10000 : 0;
+                            icon: @image-url("icons/Check.svg");
+                            value: root.selection-count;
+                            unit: "/ " + root.total-count;
+                        }
+                        if root.selection-count > 0: Rectangle { layout-order: T.rtl ? -20000 : 0; width: 4px; }
+                        if root.selection-count > 0: FooterItem { layout-order: T.rtl ? -30000 : 0;
+                            icon: @image-url("icons/Data.svg");
+                            value: root.selection-size;
+                            unit: root.selection-unit;
+                        }
+                        Rectangle { layout-order: T.rtl ? -40000 : 0; horizontal-stretch: 1; }
+                        FooterItem { layout-order: T.rtl ? -50000 : 0;
+                            icon: @image-url("icons/List.svg");
+                            value: root.active-count;
+                        }
+                        Rectangle { layout-order: T.rtl ? -60000 : 0; width: 4px; }
+                        FooterItem { layout-order: T.rtl ? -70000 : 0;
+                            icon: @image-url("icons/DownSpeed.svg");
+                            value: root.total-speed;
+                            unit: root.speed-unit;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    }
+
+    // The menus (`MenuBar`): the full height of the title bar when merged, else their own.
+    menus := HorizontalLayout { // ltr
+        x: root.merged ? 40px : 16px;
+        y: root.merged ? 1px : 37px + (32px - self.height) / 2;
+        height: root.merged ? 32px : self.preferred-height;
+        m0 := TitleMenu {
+            text: T.s("file");
+            open: root.open-menu == 0;
+            clicked => { root.show-menu(0, self.absolute-position.x); }
+        }
+        m1 := TitleMenu {
+            text: T.s("tasks");
+            open: root.open-menu == 1;
+            clicked => { root.show-menu(1, self.absolute-position.x); }
+        }
+        m2 := TitleMenu {
+            text: T.s("tools");
+            open: root.open-menu == 2;
+            clicked => { root.show-menu(2, self.absolute-position.x); }
+        }
+        m3 := TitleMenu {
+            text: T.s("help");
+            open: root.open-menu == 3;
+            clicked => { root.show-menu(3, self.absolute-position.x); }
+        }
+    }
+    // `HomeSearch` / `SearchBox`: 180 px, 220 while focused; the surface color, a border of
+    // the text color at 10 % (primary while focused), 6 px corners; the search icon after 8 px,
+    // the text 8 px from it (and 8 px above and below in the top bar), the clear button while
+    // there is text. Escape leaves the box.
+    search := Rectangle { // ltr
+        width: search-input.has-focus ? 220px : 180px;
+        animate width { duration: 150ms; }
+        height: root.merged ? 28px : 32px;
+        x: root.merged ? root.width - 3 * 48px - 8px - self.width : root.width - 16px - self.width;
+        y: root.merged ? 3px : 37px;
+        border-radius: self.height / 2;
+        border-width: 1px;
+        border-color: search-input.has-focus ? Theme.primary : Theme.rim;
+        animate border-color { duration: 150ms; }
+        background: Theme.on-background.with-alpha(0.07);
+        TouchArea {
+            mouse-cursor: text;
+            clicked => { search-input.focus(); }
+        }
+        HorizontalLayout {
+            Rectangle { width: 8px; }
+            Icon {
+                y: (parent.height - self.height) / 2;
+                source: @image-url("icons/Search.svg");
+                width: 16px;
+                height: 16px;
+                tint: Theme.on-background.with-alpha(search-input.text == "" ? 0.9 : 1);
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+                Text {
+                    x: 8px;
+                    width: parent.width - 16px;
+                    opacity: search-input.text == "" ? 1 : 0;
+                    animate opacity { duration: 150ms; }
+                    text: T.s("search_in_the_list");
+                    overflow: elide;
+                    vertical-alignment: center;
+                    color: Theme.on-background.with-alpha(0.5);
+                    font-size: Theme.base;
+                }
+                FocusScope {
+                    x: 8px;
+                    width: parent.width - 16px;
+                    key-pressed(e) => {
+                        if (e.text == Key.Escape) {
+                            keys.focus();
+                            return accept;
+                        }
+                        reject
+                    }
+                    search-input := TextInput {
+                        text <=> root.search;
+                        single-line: true;
+                        vertical-alignment: center;
+                        color: Theme.on-background;
+                        selection-background-color: Theme.primary.with-alpha(0.4);
+                        font-size: Theme.base;
+                        edited => { root.search-edited(); }
+                    }
+                }
+            }
+            if search-input.text != "": Rectangle {
+                width: 32px;
+                Icon {
+                    source: @image-url("icons/Clear.svg");
+                    width: 16px;
+                    height: 16px;
+                }
+                TouchArea {
+                    clicked => {
+                        root.search = "";
+                        root.search-edited();
+                    }
+                }
+            }
+        }
+    }
+    // The page at 20 % (the background over it at 80 %) and `DragWidget` in its middle while
+    // links of another program are over it.
+    drop-page := Rectangle {
+        y: 33px;
+        height: root.height - 33px;
+        opacity: root.drop-open ? 1 : 0;
+        visible: self.opacity > 0;
+        animate opacity { duration: 200ms; }
+        background: Theme.background.with-alpha(0.8);
+        drop-box := Rectangle {
+            width: drop-lines.preferred-width + 80px;
+            height: drop-lines.preferred-height + 80px;
+            border-radius: 12px;
+            background: Theme.on-background.with-alpha(0.1);
+            // `dashedBorder`: 2 px, 1 on and 4 off.
+            Path {
+                x: 8px;
+                y: 8px;
+                width: parent.width - 16px;
+                height: parent.height - 16px;
+                property <float> w: self.width / 1px;
+                property <float> h: self.height / 1px;
+                viewbox-width: self.w;
+                viewbox-height: self.h;
+                stroke: Theme.on-background;
+                stroke-width: 2px;
+                stroke-dash-array: [1px, 4px];
+                commands: "M 13 1 H " + (self.w - 13) + " A 12 12 0 0 1 " + (self.w - 1) + " 13 V " + (self.h - 13)
+                    + " A 12 12 0 0 1 " + (self.w - 13) + " " + (self.h - 1) + " H 13 A 12 12 0 0 1 1 " + (self.h - 13)
+                    + " V 13 A 12 12 0 0 1 13 1 Z";
+            }
+            drop-lines := VerticalLayout {
+                x: 40px;
+                y: 40px;
+                HorizontalLayout {
+                    alignment: center;
+                    Icon { source: @image-url("icons/DownSpeed.svg"); width: 36px; height: 36px; }
+                }
+                Text { text: T.s("drop_link_or_file_here"); font-size: 16px; horizontal-alignment: center; color: Theme.on-background; }
+                Text {
+                    text: root.drop-links > 0 ? T.f("n_links_will_be_imported", root.drop-links) : T.s("nothing_will_be_imported");
+                    font-size: Theme.base;
+                    horizontal-alignment: center;
+                    color: root.drop-links > 0 ? Theme.success : Theme.on-background;
+                }
+            }
+        }
+    }
+    // `NotificationArea`: 310 px wide with 24 px padding at the bottom end, 12 px above and
+    // under each notification.
+    if root.notifications.length > 0: VerticalLayout {
+        width: 262px;
+        height: self.preferred-height;
+        x: T.rtl ? 24px : root.width - 24px - self.width;
+        y: root.height - 24px - self.height;
+        for n in root.notifications: NotificationPlace { item: n; }
+    }
+    // The window button tooltip, under the button, inside the window.
+    if root.button-tip != "": Rectangle { // ltr
+        property <length> w: min(240px, button-tip-text.preferred-width + 16px);
+        width: self.w;
+        height: button-tip-text.preferred-height + 16px;
+        x: max(4px, min(root.width - self.w - 4px, root.button-tip-x - self.w / 2));
+        y: root.button-tip-y > 0 ? max(0px, root.button-tip-y - 4px - self.height) : 33px + 4px;
+        border-radius: Theme.radius;
+        border-width: 1px;
+        border-color: Theme.on-surface.with-alpha(0.1);
+        background: Theme.surface;
+        drop-shadow-blur: 4px;
+        drop-shadow-color: #00000066;
+        button-tip-text := Text {
+            x: 8px;
+            y: 8px;
+            text: root.button-tip;
+            font-size: Theme.base;
+            color: Theme.on-surface;
+        }
+    }
+
+    // Open menus. A click outside closes them; moving over another title opens its menu
+    // (`MenuBar`'s hover while one is open).
+    if root.open-menu >= 0: Rectangle { // ltr: the menu bar's menus (`WithTitleBarDirection`).
+        TouchArea { clicked => { root.close-menus(); } }
+        TouchArea {
+            x: m0.absolute-position.x;
+            y: m0.absolute-position.y;
+            width: m0.width;
+            height: m0.height;
+            clicked => { root.close-menus(); }
+            changed has-hover => {
+                if (self.has-hover && root.open-menu != 0) { root.show-menu(0, m0.absolute-position.x); }
+            }
+        }
+        TouchArea {
+            x: m1.absolute-position.x;
+            y: m1.absolute-position.y;
+            width: m1.width;
+            height: m1.height;
+            clicked => { root.close-menus(); }
+            changed has-hover => {
+                if (self.has-hover && root.open-menu != 1) { root.show-menu(1, m1.absolute-position.x); }
+            }
+        }
+        TouchArea {
+            x: m2.absolute-position.x;
+            y: m2.absolute-position.y;
+            width: m2.width;
+            height: m2.height;
+            clicked => { root.close-menus(); }
+            changed has-hover => {
+                if (self.has-hover && root.open-menu != 2) { root.show-menu(2, m2.absolute-position.x); }
+            }
+        }
+        TouchArea {
+            x: m3.absolute-position.x;
+            y: m3.absolute-position.y;
+            width: m3.width;
+            height: m3.height;
+            clicked => { root.close-menus(); }
+            changed has-hover => {
+                if (self.has-hover && root.open-menu != 3) { root.show-menu(3, m3.absolute-position.x); }
+            }
+        }
+        box1 := MenuBox {
+            rtl: false;
+            x: root.menu1-x;
+            y: menus.y + menus.height;
+            entries: root.menu1;
+            open-id: root.sub1-id;
+            hovered(e, y) => {
+                if (e.submenu) {
+                    if (root.sub1-id != e.id) {
+                        root.sub2-id = "";
+                        root.sub1-y = y;
+                        root.open-submenu(1, e.id);
+                        root.sub1-id = e.id;
+                    }
+                } else {
+                    root.sub1-id = "";
+                    root.sub2-id = "";
+                }
+            }
+            activated(e, y) => {
+                if (e.submenu) {
+                    root.sub2-id = "";
+                    root.sub1-y = y;
+                    root.open-submenu(1, e.id);
+                    root.sub1-id = e.id;
+                } else {
+                    root.close-menus();
+                    root.menu-action(e.id);
+                }
+            }
+        }
+        if root.sub1-id != "": box2 := MenuBox {
+            rtl: false;
+            x: box1.x + box1.width;
+            y: box1.y + root.sub1-y;
+            entries: root.menu2;
+            open-id: root.sub2-id;
+            hovered(e, y) => {
+                if (e.submenu) {
+                    if (root.sub2-id != e.id) {
+                        root.sub2-y = y;
+                        root.open-submenu(2, e.id);
+                        root.sub2-id = e.id;
+                    }
+                } else {
+                    root.sub2-id = "";
+                }
+            }
+            activated(e, y) => {
+                if (e.submenu) {
+                    root.sub2-y = y;
+                    root.open-submenu(2, e.id);
+                    root.sub2-id = e.id;
+                } else {
+                    root.close-menus();
+                    root.menu-action(e.id);
+                }
+            }
+            if root.sub2-id != "": MenuBox {
+                rtl: false;
+                x: parent.width;
+                y: root.sub2-y;
+                entries: root.menu3;
+                activated(e, y) => {
+                    if (!e.submenu) {
+                        root.close-menus();
+                        root.menu-action(e.id);
+                    }
+                }
+            }
+        }
+    }
+
+    // The download options at the pointer, kept inside the window (`rememberCursorPositionProvider`
+    // with `BottomEnd`: right of and below the pointer, flipped when it does not fit within the
+    // 4 px window margin, then at least 4 px from the left and top edges).
+    if root.ctx-open: Rectangle {
+        TouchArea {
+            clicked => { root.close-menus(); }
+            pointer-event(e) => {
+                if (e.kind == PointerEventKind.down && e.button == PointerEventButton.right) {
+                    root.close-menus();
+                }
+            }
+        }
+        ctx1 := MenuBox {
+            // Right to left the menu ends at the pointer (Compose's `Popup` in `LayoutDirection.Rtl`).
+            x: T.rtl
+                ? min(root.width - self.width - 4px, root.ctx-x - self.width < 4px ? root.ctx-x : root.ctx-x - self.width)
+                : max(4px, root.ctx-x + self.width > root.width - 4px ? root.ctx-x - self.width : root.ctx-x);
+            y: max(4px, root.ctx-y + self.height > root.height - 4px ? root.ctx-y - self.height : root.ctx-y);
+            header: root.ctx-title;
+            radius: Theme.radius;
+            entries: root.ctx-items;
+            open-id: root.sub1-id;
+            hovered(e, y) => {
+                if (e.submenu) {
+                    if (root.sub1-id != e.id) {
+                        root.sub2-id = "";
+                        root.sub1-y = y;
+                        root.open-submenu(1, e.id);
+                        root.sub1-id = e.id;
+                    }
+                } else {
+                    root.sub1-id = "";
+                    root.sub2-id = "";
+                }
+            }
+            activated(e, y) => {
+                if (e.submenu) {
+                    root.sub1-y = y;
+                    root.open-submenu(1, e.id);
+                    root.sub1-id = e.id;
+                } else {
+                    root.close-menus();
+                    root.menu-action(e.id);
+                }
+            }
+        }
+        if root.sub1-id != "": MenuBox {
+            x: T.rtl
+                ? (ctx1.x - self.width < 0 ? ctx1.x + ctx1.width : ctx1.x - self.width)
+                : (ctx1.x + ctx1.width + self.width > root.width ? ctx1.x - self.width : ctx1.x + ctx1.width);
+            y: min(ctx1.y + root.sub1-y, root.height - self.height);
+            radius: Theme.radius;
+            entries: root.menu2;
+            activated(e, y) => {
+                if (!e.submenu) {
+                    root.close-menus();
+                    root.menu-action(e.id);
+                }
+            }
+        }
+    }
+
+    if Columns.menu-open: ColumnsMenu {
+        width: 100%;
+        height: 100%;
+    }
+
+    if root.prompt-open: Prompt {
+        width: 100%;
+        height: 100%;
+        title: root.prompt-title;
+        text: root.prompt-text;
+        check-text: root.prompt-check-text;
+        checked <=> root.prompt-checked;
+        confirm-text: root.prompt-confirm;
+        danger: root.prompt-danger;
+        confirmed => {
+            root.prompt-open = false;
+            root.prompt-confirmed(root.prompt-kind, root.prompt-checked);
+        }
+        canceled => { root.prompt-open = false; }
+    }
+}

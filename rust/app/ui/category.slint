@@ -1,0 +1,297 @@
+// `NewCategory` in its window (`ShowCategoryDialogs.kt`): 350 x 400 in the middle of the
+// screen. The icon and the name, the file types, the link patterns and the folder (each with
+// its check box), then Ekle and İptal.
+
+import { Theme, Icon, CheckBox, T } from "widgets.slint";
+import { DialogTitleBar, Field, FieldIcon, ActionButton } from "add.slint";
+import { HelpMark } from "extra.slint";
+
+// `OptionalWithLabel`: a 16 px check box and the label (both toggle it), the help mark, and
+// the field 8 px below.
+component OptionalWithLabel inherits VerticalLayout {
+    in-out property <bool> checked;
+    in property <string> label;
+    in property <bool> help-open;
+    callback toggled(bool);
+    callback help(length, length);
+    spacing: 8px;
+    HorizontalLayout {
+        alignment: T.rtl ? LayoutAlignment.end : LayoutAlignment.start;
+        spacing: 8px;
+        HorizontalLayout { layout-order: T.rtl ? -10000 : 0;
+            spacing: 8px;
+            CheckBox { layout-order: T.rtl ? -10000 : 0;
+                cross-axis-self-alignment: center;
+                width: 16px;
+                height: 16px;
+                checked <=> root.checked;
+                toggled => { root.toggled(self.checked); }
+            }
+            Text { layout-order: T.rtl ? -20000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                text: root.label;
+                vertical-alignment: center;
+                color: Theme.on-background;
+                TouchArea {
+                    clicked => {
+                        root.checked = !root.checked;
+                        root.toggled(root.checked);
+                    }
+                }
+            }
+        }
+        HelpMark { layout-order: T.rtl ? -20000 : 0;
+            open: root.help-open;
+            clicked => { root.help(self.absolute-position.x, self.absolute-position.y + self.height); }
+        }
+    }
+    @children
+}
+
+export component CategoryWindow inherits Window {
+    default-font-family: T.font;
+    // `edit_category` or `add_category`, and `change` or `add` on the button (`isEditMode`).
+    in property <string> heading: T.s("add_category");
+    in property <string> submit-text: T.s("add");
+    title: root.heading;
+    icon: @image-url("icons/AppIcon.svg");
+    no-frame: true;
+    always-on-top: true;
+    min-width: 350px;
+    min-height: 400px;
+    preferred-width: 350px;
+    preferred-height: 400px;
+    background: Theme.window;
+    default-font-size: Theme.base;
+
+    // `CategoryIcon`: the chosen icon (`has-icon`) and the picker's icons.
+    in property <image> chosen-icon;
+    in property <bool> has-icon;
+    in property <int> chosen-index: -1;
+    in property <[image]> icons;
+    in-out property <string> name;
+    in-out property <bool> types-on;
+    in-out property <string> types;
+    in-out property <bool> urls-on;
+    in-out property <string> urls;
+    in-out property <bool> path-on;
+    in-out property <string> path;
+    in property <bool> can-submit;
+    callback icon-picked(int);
+    callback changed();
+    callback pick-folder();
+    callback submit();
+    callback dismiss();
+    callback drag();
+    callback minimize();
+    callback maximize();
+
+    property <bool> picker-open;
+    property <int> help-open;
+    property <length> pop-x;
+    property <length> pop-y;
+    property <[string]> helps: [
+        T.s("category_file_types_description"),
+        T.s("category_url_patterns_description"),
+        T.s("category_download_location_description"),
+    ];
+    // `alphaFlicker`: the border of an empty icon fades out and in every second.
+    property <float> flicker: Math.abs(Math.mod(animation-tick() / 1000ms, 2) - 1);
+
+    function toggle-help(n: int, x: length, y: length) {
+        root.help-open = root.help-open == n ? 0 : n;
+        root.pop-x = x;
+        root.pop-y = y;
+    }
+
+    FocusScope {
+        key-pressed(e) => {
+            if e.text == Key.Escape {
+                root.dismiss();
+                return accept;
+            }
+            reject
+        }
+    }
+    VerticalLayout {
+        DialogTitleBar {
+            title: root.title;
+            drag => { root.drag(); }
+            minimize => { root.minimize(); }
+            maximize => { root.maximize(); }
+            close => { root.dismiss(); }
+        }
+        VerticalLayout {
+            padding-left: 32px;
+            padding-right: 32px;
+            padding-top: 16px;
+            padding-bottom: 16px;
+            spacing: 12px;
+            // A grid, not a `Row`: a flexbox asks the height of its wrapped texts at a width it computes.
+            GridLayout {
+                spacing: 16px;
+                // `WithLabel(icon)`
+                VerticalLayout { row: 0; col: T.rtl ? 1 : 0;
+                    alignment: start;
+                    spacing: 8px;
+                    Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; text: T.s("icon"); height: 16px; vertical-alignment: center; color: Theme.on-background; }
+                    icon-box := Rectangle {
+                        width: 32px;
+                        height: 32px;
+                        border-radius: Theme.card;
+                        border-width: 1px;
+                        border-color: root.picker-open
+                            ? Theme.primary
+                            : !root.has-icon
+                                ? Theme.primary.with-alpha(root.flicker)
+                                : Theme.on-background.with-alpha(0.1);
+                        background: Theme.surface;
+                        if root.has-icon: Icon {
+                            source: root.chosen-icon;
+                            width: 20px;
+                            height: 20px;
+                        }
+                        TouchArea { clicked => { root.picker-open = !root.picker-open; } }
+                    }
+                }
+                VerticalLayout { row: 0; col: T.rtl ? 0 : 1;
+                    horizontal-stretch: 1;
+                    alignment: start;
+                    spacing: 8px;
+                    Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; text: T.s("category_name"); height: 16px; vertical-alignment: center; color: Theme.on-background; }
+                    Field {
+                        text <=> root.name;
+                        placeholder: "Something...";
+                        edited => { root.changed(); }
+                    }
+                }
+            }
+            OptionalWithLabel {
+                label: T.s("category_file_types");
+                checked <=> root.types-on;
+                help-open: root.help-open == 1;
+                help(x, y) => { root.toggle-help(1, x, y); }
+                toggled => { root.changed(); }
+                Field {
+                    text <=> root.types;
+                    placeholder: "ext1 ext2 ext3";
+                    enabled: root.types-on;
+                    edited => { root.changed(); }
+                }
+            }
+            OptionalWithLabel {
+                label: T.s("category_url_patterns");
+                checked <=> root.urls-on;
+                help-open: root.help-open == 2;
+                help(x, y) => { root.toggle-help(2, x, y); }
+                toggled => { root.changed(); }
+                Field {
+                    text <=> root.urls;
+                    placeholder: "dl.example.com/pics example.com/*/path";
+                    enabled: root.urls-on;
+                    edited => { root.changed(); }
+                }
+            }
+            OptionalWithLabel {
+                label: T.s("category_download_location");
+                checked <=> root.path-on;
+                help-open: root.help-open == 3;
+                help(x, y) => { root.toggle-help(3, x, y); }
+                toggled => { root.changed(); }
+                Field {
+                    text <=> root.path;
+                    enabled: root.path-on;
+                    edited => { root.changed(); }
+                    FieldIcon { layout-order: T.rtl ? -1 : 0;
+                        icon: @image-url("icons/Folder.svg");
+                        enabled: root.path-on;
+                        opacity: root.path-on ? 1 : 0.5;
+                        clicked => { root.pick-folder(); }
+                    }
+                }
+            }
+            Rectangle { vertical-stretch: 1; }
+            HorizontalLayout {
+                alignment: T.rtl ? LayoutAlignment.start : LayoutAlignment.end;
+                spacing: 8px;
+                ActionButton { layout-order: T.rtl ? -10000 : 0;
+                    text: root.submit-text;
+                    enabled: root.can-submit;
+                    clicked => { root.submit(); }
+                }
+                ActionButton { layout-order: T.rtl ? -20000 : 0;
+                    text: T.s("cancel");
+                    clicked => { root.dismiss(); }
+                }
+            }
+        }
+    }
+
+    // `IconPick`: six icons a row, 220 px high, below the icon box.
+    if root.picker-open: Rectangle {
+        TouchArea { clicked => { root.picker-open = false; } }
+        Rectangle {
+            x: icon-box.absolute-position.x;
+            y: icon-box.absolute-position.y + icon-box.height + 2px;
+            width: 6 * 40px + 16px;
+            height: 220px;
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: Theme.surface;
+            background: Theme.surface;
+            drop-shadow-blur: 24px;
+            drop-shadow-color: #00000080;
+            clip: true;
+            TouchArea { }
+            grid := Flickable {
+                x: T.rtl ? parent.width - self.width - 8px : 8px;
+                width: parent.width - 16px;
+                content-height: (Math.ceil(root.icons.length / 6) * 40px) + 16px;
+                for img[i] in root.icons: Rectangle {
+                    x: T.rtl ? parent.width - self.width - (Math.mod(i, 6) * 40px) : Math.mod(i, 6) * 40px;
+                    y: 8px + Math.floor(i / 6) * 40px;
+                    width: 40px;
+                    height: 40px;
+                    border-radius: Theme.radius;
+                    border-width: 1px;
+                    border-color: i == root.chosen-index ? Theme.primary.with-alpha(0.25) : transparent;
+                    background: i == root.chosen-index ? Theme.primary.with-alpha(0.25)
+                        : cell.has-hover ? Theme.hover : transparent;
+                    Icon { source: img; width: 24px; height: 24px; }
+                    cell := TouchArea {
+                        clicked => {
+                            root.picker-open = false;
+                            root.icon-picked(i);
+                        }
+                    }
+                }
+            }
+            // The fade at the bottom while there is more to scroll.
+            if -grid.content-y + grid.height < grid.content-height - 1px: Rectangle {
+                background: @linear-gradient(180deg, transparent 0%, transparent 80%, Theme.background 100%);
+            }
+        }
+    }
+    if root.help-open != 0: Rectangle {
+        TouchArea { clicked => { root.help-open = 0; } }
+        Rectangle {
+            x: min(root.pop-x, root.width - self.width - 4px);
+            y: root.pop-y + 4px;
+            width: min(260px, root.width - 8px);
+            height: tip.preferred-height + 16px;
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: Theme.on-background.with-alpha(0.1);
+            background: Theme.surface;
+            drop-shadow-blur: 16px;
+            drop-shadow-color: #00000080;
+            tip := Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                x: T.rtl ? parent.width - self.width - 8px : 8px;
+                width: parent.width - 16px;
+                text: root.helps[root.help-open - 1];
+                wrap: word-wrap;
+                color: Theme.on-surface;
+                font-size: Theme.base;
+            }
+        }
+    }
+}

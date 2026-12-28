@@ -1,0 +1,32 @@
+{
+  "scenario": "missing",
+  "status": "Error",
+  "files": [],
+  "source_sha256": null,
+  "source_matched": null,
+  "id": "10",
+  "db": {
+    "item": {
+      "completeTime": null,
+      "contentLength": -1,
+      "dateAdded": "{time}",
+      "downloadPage": null,
+      "fileChecksum": null,
+      "folder": "{work}\\missing",
+      "headers": {},
+      "id": 10,
+      "link": "{base}/s/missing",
+      "name": "missing",
+      "password": null,
+      "preferredConnectionCount": null,
+      "serverETag": null,
+      "speedLimit": 0,
+      "startTime": null,
+      "status": "Error",
+      "type": "http",
+      "userAgent": null,
+      "username": null
+    },
+    "parts": null
+  }
+}

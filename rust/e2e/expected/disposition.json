@@ -1,0 +1,47 @@
+{
+  "scenario": "disposition",
+  "status": "Finished",
+  "files": [
+    {
+      "name": "disposition",
+      "size": 100000,
+      "sha256": "700efd9af7cf09b7b0413fdbf38924ab9e0659b3b573ac7bbd4508d09a690f60"
+    }
+  ],
+  "source_sha256": "700efd9af7cf09b7b0413fdbf38924ab9e0659b3b573ac7bbd4508d09a690f60",
+  "source_matched": true,
+  "id": "4",
+  "db": {
+    "item": {
+      "completeTime": "{time}",
+      "contentLength": 100000,
+      "dateAdded": "{time}",
+      "downloadPage": null,
+      "fileChecksum": null,
+      "folder": "{work}\\disposition",
+      "headers": {},
+      "id": 4,
+      "link": "{base}/s/disposition",
+      "name": "disposition",
+      "password": null,
+      "preferredConnectionCount": null,
+      "serverETag": null,
+      "speedLimit": 0,
+      "startTime": "{time}",
+      "status": "Completed",
+      "type": "http",
+      "userAgent": null,
+      "username": null
+    },
+    "parts": {
+      "list": [
+        {
+          "current": 100000,
+          "from": 0,
+          "to": 99999
+        }
+      ],
+      "type": "ranges"
+    }
+  }
+}

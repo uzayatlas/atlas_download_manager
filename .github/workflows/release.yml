@@ -1,0 +1,76 @@
+# Builds the Windows release and publishes it: push a tag such as v1.0.0 (the version of
+# rust/app/Cargo.toml). Without a tag (Run workflow) the files are only kept as an artifact.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        crate: [rust/engine, rust/app]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --release --locked --manifest-path ${{ matrix.crate }}/Cargo.toml
+
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The tag is the version of the app
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" rust/app/Cargo.toml
+      - name: NSIS
+        shell: pwsh
+        run: |
+          $nsis = "C:\Program Files (x86)\NSIS\makensis.exe"
+          if (-not (Test-Path $nsis)) { choco install nsis --yes --no-progress }
+          if (-not (Test-Path $nsis)) { throw "no NSIS" }
+      - run: cargo fetch --locked --manifest-path rust/app/Cargo.toml
+      - run: node rust/app/package/package.mjs
+      - name: Browser extension
+        working-directory: browser-extension
+        shell: bash
+        run: |
+          npm ci
+          npm run build
+          for browser in chrome firefox; do
+            (cd dist/$browser && /c/Windows/System32/tar.exe -a -cf "$GITHUB_WORKSPACE/rust/app/target/dist/AtlasExtension_$browser.zip" *)
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: |
+            rust/app/target/dist/*.exe
+            rust/app/target/dist/*.zip
+            rust/app/target/dist/*.sha256
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [test, package]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: files
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          # The part of CHANGELOG.md under "## <version>".
+          awk -v head="## $version" '$0 == head { on = 1; next } on && /^## / { exit } on' CHANGELOG.md > notes.md
+          test -s notes.md
+          gh release create "$GITHUB_REF_NAME" files/* --title "Atlas Download Manager $version" --notes-file notes.md --verify-tag

@@ -1,0 +1,47 @@
+{
+  "scenario": "chunked-200k",
+  "status": "Finished",
+  "files": [
+    {
+      "name": "200000",
+      "size": 200000,
+      "sha256": "070e33ab6b3abbfb793eca473b2da12a5f37a080f740f3ae78a72c5240109e70"
+    }
+  ],
+  "source_sha256": "070e33ab6b3abbfb793eca473b2da12a5f37a080f740f3ae78a72c5240109e70",
+  "source_matched": true,
+  "id": "2",
+  "db": {
+    "item": {
+      "completeTime": "{time}",
+      "contentLength": 200000,
+      "dateAdded": "{time}",
+      "downloadPage": null,
+      "fileChecksum": null,
+      "folder": "{work}\\chunked-200k",
+      "headers": {},
+      "id": 2,
+      "link": "{base}/s/chunked/200000",
+      "name": "200000",
+      "password": null,
+      "preferredConnectionCount": null,
+      "serverETag": null,
+      "speedLimit": 0,
+      "startTime": "{time}",
+      "status": "Completed",
+      "type": "http",
+      "userAgent": null,
+      "username": null
+    },
+    "parts": {
+      "list": [
+        {
+          "current": 200000,
+          "from": 0,
+          "to": 199999
+        }
+      ],
+      "type": "ranges"
+    }
+  }
+}

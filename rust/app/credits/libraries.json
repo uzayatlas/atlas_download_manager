@@ -1,0 +1,2523 @@
+[
+ {
+  "name": "adler2",
+  "version": "2.0.1",
+  "description": "A simple clean-room implementation of the Adler-32 checksum",
+  "authors": [
+   "Jonas Schievink",
+   "oyvindln"
+  ],
+  "license": "0BSD OR MIT OR Apache-2.0",
+  "repository": "https://github.com/oyvindln/adler2",
+  "homepage": ""
+ },
+ {
+  "name": "allocator-api2",
+  "version": "0.2.22",
+  "description": "Mirror of Rust's allocator API",
+  "authors": [
+   "Zakarum"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/zakarumych/allocator-api2",
+  "homepage": "https://github.com/zakarumych/allocator-api2"
+ },
+ {
+  "name": "arboard",
+  "version": "3.7.0",
+  "description": "Image and text handling for the OS clipboard.",
+  "authors": [],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/1Password/arboard",
+  "homepage": ""
+ },
+ {
+  "name": "arrayref",
+  "version": "0.3.9",
+  "description": "Macros to take array references of slices",
+  "authors": [
+   "David Roundy"
+  ],
+  "license": "BSD-2-Clause",
+  "repository": "https://github.com/droundy/arrayref",
+  "homepage": ""
+ },
+ {
+  "name": "arrayvec",
+  "version": "0.7.9",
+  "description": "A vector with fixed capacity, backed by an array (it can be stored on the stack too). Implements fixed capacity ArrayVec and ArrayString.",
+  "authors": [
+   "bluss"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/bluss/arrayvec",
+  "homepage": ""
+ },
+ {
+  "name": "atomic-waker",
+  "version": "1.1.2",
+  "description": "A synchronization primitive for task wakeup",
+  "authors": [
+   "Stjepan Glavina",
+   "Contributors to futures-rs"
+  ],
+  "license": "Apache-2.0 OR MIT",
+  "repository": "https://github.com/smol-rs/atomic-waker",
+  "homepage": ""
+ },
+ {
+  "name": "axum",
+  "version": "0.8.9",
+  "description": "HTTP routing and request handling library that focuses on ergonomics and modularity",
+  "authors": [],
+  "license": "MIT",
+  "repository": "https://github.com/tokio-rs/axum",
+  "homepage": "https://github.com/tokio-rs/axum"
+ },
+ {
+  "name": "axum-core",
+  "version": "0.5.6",
+  "description": "Core types and traits for axum",
+  "authors": [],
+  "license": "MIT",
+  "repository": "https://github.com/tokio-rs/axum",
+  "homepage": "https://github.com/tokio-rs/axum"
+ },
+ {
+  "name": "base64",
+  "version": "0.22.1",
+  "description": "encodes and decodes base64 as bytes or utf8",
+  "authors": [
+   "Marshall Pierce"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/marshallpierce/rust-base64",
+  "homepage": ""
+ },
+ {
+  "name": "base64",
+  "version": "0.23.1",
+  "description": "encodes and decodes base64 as bytes or utf8",
+  "authors": [
+   "Marshall Pierce"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/marshallpierce/rust-base64",
+  "homepage": ""
+ },
+ {
+  "name": "bitflags",
+  "version": "2.13.2",
+  "description": "A macro to generate structures which behave like bitflags.",
+  "authors": [
+   "The Rust Project Developers"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/bitflags/bitflags",
+  "homepage": "https://github.com/bitflags/bitflags"
+ },
+ {
+  "name": "block-buffer",
+  "version": "0.10.4",
+  "description": "Buffer type for block processing of data",
+  "authors": [
+   "RustCrypto Developers"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/RustCrypto/utils",
+  "homepage": ""
+ },
+ {
+  "name": "bytemuck",
+  "version": "1.25.2",
+  "description": "A crate for mucking around with piles of bytes.",
+  "authors": [
+   "Lokathor"
+  ],
+  "license": "Zlib OR Apache-2.0 OR MIT",
+  "repository": "https://github.com/Lokathor/bytemuck",
+  "homepage": ""
+ },
+ {
+  "name": "byteorder-lite",
+  "version": "0.1.0",
+  "description": "Library for reading/writing numbers in big-endian and little-endian.",
+  "authors": [],
+  "license": "Unlicense OR MIT",
+  "repository": "https://github.com/image-rs/byteorder-lite",
+  "homepage": "https://github.com/image-rs/byteorder-lite"
+ },
+ {
+  "name": "bytes",
+  "version": "1.12.2",
+  "description": "Types and traits for working with bytes",
+  "authors": [
+   "Carl Lerche",
+   "Sean McArthur"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/tokio-rs/bytes",
+  "homepage": ""
+ },
+ {
+  "name": "cfg-if",
+  "version": "1.0.5",
+  "description": "A macro to ergonomically define an item depending on a large number of #[cfg] parameters. Structured like an if-else chain, the first matching branch is the item that gets emitted.",
+  "authors": [
+   "Alex Crichton"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/rust-lang/cfg-if",
+  "homepage": ""
+ },
+ {
+  "name": "chrono",
+  "version": "0.4.45",
+  "description": "Date and time library for Rust",
+  "authors": [],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/chronotope/chrono",
+  "homepage": "https://github.com/chronotope/chrono"
+ },
+ {
+  "name": "clipboard-win",
+  "version": "5.5.0",
+  "description": "Provides simple way to interact with Windows clipboard.",
+  "authors": [
+   "Douman"
+  ],
+  "license": "BSL-1.0",
+  "repository": "https://github.com/DoumanAsh/clipboard-win",
+  "homepage": ""
+ },
+ {
+  "name": "clru",
+  "version": "0.6.3",
+  "description": "An LRU cache implementation with constant time operations and weighted semantic",
+  "authors": [
+   "marmeladema"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/marmeladema/clru-rs",
+  "homepage": ""
+ },
+ {
+  "name": "color_quant",
+  "version": "1.1.0",
+  "description": "Color quantization library to reduce n colors to 256 colors.",
+  "authors": [
+   "nwin"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/image-rs/color_quant.git",
+  "homepage": ""
+ },
+ {
+  "name": "const-field-offset",
+  "version": "0.2.1",
+  "description": "Derive macro providing const field offsets using core::mem::offset_of!",
+  "authors": [
+   "Slint Developers"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/slint-ui/slint",
+  "homepage": "https://slint.dev"
+ },
+ {
+  "name": "cpufeatures",
+  "version": "0.2.17",
+  "description": "Lightweight runtime CPU feature detection for aarch64, loongarch64, and x86/x86_64 targets, with no_std support and support for mobile targets including Android and iOS",
+  "authors": [
+   "RustCrypto Developers"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/RustCrypto/utils",
+  "homepage": ""
+ },
+ {
+  "name": "crc32fast",
+  "version": "1.5.6",
+  "description": "Fast, SIMD-accelerated CRC32 (IEEE) checksum computation",
+  "authors": [
+   "Sam Rijs",
+   "Alex Crichton"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/srijs/rust-crc32fast",
+  "homepage": ""
+ },
+ {
+  "name": "critical-section",
+  "version": "1.2.0",
+  "description": "Cross-platform critical section",
+  "authors": [],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/rust-embedded/critical-section",
+  "homepage": ""
+ },
+ {
+  "name": "crossbeam-channel",
+  "version": "0.5.17",
+  "description": "Multi-producer multi-consumer channels for message passing",
+  "authors": [],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/crossbeam-rs/crossbeam",
+  "homepage": "https://github.com/crossbeam-rs/crossbeam/tree/master/crossbeam-channel"
+ },
+ {
+  "name": "crossbeam-utils",
+  "version": "0.8.23",
+  "description": "Utilities for concurrent programming",
+  "authors": [],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/crossbeam-rs/crossbeam",
+  "homepage": "https://github.com/crossbeam-rs/crossbeam/tree/master/crossbeam-utils"
+ },
+ {
+  "name": "crypto-common",
+  "version": "0.1.7",
+  "description": "Common cryptographic traits",
+  "authors": [
+   "RustCrypto Developers"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/RustCrypto/traits",
+  "homepage": ""
+ },
+ {
+  "name": "cursor-icon",
+  "version": "1.2.0",
+  "description": "Cross platform cursor icon type",
+  "authors": [
+   "Kirill Chibisov"
+  ],
+  "license": "MIT OR Apache-2.0 OR Zlib",
+  "repository": "https://github.com/rust-windowing/cursor-icon",
+  "homepage": ""
+ },
+ {
+  "name": "data-url",
+  "version": "0.3.2",
+  "description": "Processing of data: URL according to WHATWG’s Fetch Standard",
+  "authors": [
+   "Simon Sapin"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/servo/rust-url",
+  "homepage": ""
+ },
+ {
+  "name": "derive_more",
+  "version": "2.1.1",
+  "description": "Adds #[derive(x)] macros for more traits",
+  "authors": [
+   "Jelte Fennema"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/JelteF/derive_more",
+  "homepage": ""
+ },
+ {
+  "name": "digest",
+  "version": "0.10.7",
+  "description": "Traits for cryptographic hash functions and message authentication codes",
+  "authors": [
+   "RustCrypto Developers"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/RustCrypto/traits",
+  "homepage": ""
+ },
+ {
+  "name": "dpi",
+  "version": "0.1.2",
+  "description": "Types for handling UI scaling",
+  "authors": [],
+  "license": "Apache-2.0 AND MIT",
+  "repository": "https://github.com/rust-windowing/winit",
+  "homepage": ""
+ },
+ {
+  "name": "either",
+  "version": "1.19.0",
+  "description": "The enum `Either` with variants `Left` and `Right` is a general purpose sum type with two cases.",
+  "authors": [],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/rayon-rs/either",
+  "homepage": ""
+ },
+ {
+  "name": "equivalent",
+  "version": "1.0.3",
+  "description": "Traits for key comparison in maps.",
+  "authors": [],
+  "license": "Apache-2.0 OR MIT",
+  "repository": "https://github.com/indexmap-rs/equivalent",
+  "homepage": ""
+ },
+ {
+  "name": "error-code",
+  "version": "3.4.0",
+  "description": "Error code",
+  "authors": [
+   "Douman"
+  ],
+  "license": "BSL-1.0",
+  "repository": "https://github.com/DoumanAsh/error-code",
+  "homepage": ""
+ },
+ {
+  "name": "euclid",
+  "version": "0.22.14",
+  "description": "Geometry primitives",
+  "authors": [
+   "The Servo Project Developers"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/servo/euclid",
+  "homepage": ""
+ },
+ {
+  "name": "fdeflate",
+  "version": "0.3.7",
+  "description": "Fast specialized deflate implementation",
+  "authors": [
+   "The image-rs Developers"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/image-rs/fdeflate",
+  "homepage": "https://github.com/image-rs/fdeflate"
+ },
+ {
+  "name": "field-offset",
+  "version": "0.3.6",
+  "description": "Safe pointer-to-member implementation",
+  "authors": [
+   "Diggory Blake"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/Diggsey/rust-field-offset",
+  "homepage": ""
+ },
+ {
+  "name": "fixed_decimal",
+  "version": "0.7.3",
+  "description": "An API for representing numbers in a human-readable form",
+  "authors": [
+   "The ICU4X Project Developers"
+  ],
+  "license": "Unicode-3.0",
+  "repository": "https://github.com/unicode-org/icu4x",
+  "homepage": ""
+ },
+ {
+  "name": "flate2",
+  "version": "1.1.11",
+  "description": "DEFLATE compression and decompression exposed as Read/BufRead/Write streams. Supports miniz_oxide and multiple zlib implementations. Supports zlib, gzip, and raw deflate streams.",
+  "authors": [
+   "Alex Crichton",
+   "Josh Triplett"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/rust-lang/flate2-rs",
+  "homepage": "https://github.com/rust-lang/flate2-rs"
+ },
+ {
+  "name": "float-cmp",
+  "version": "0.9.0",
+  "description": "Floating point approximate comparison traits",
+  "authors": [
+   "Mike Dilger"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/mikedilger/float-cmp",
+  "homepage": ""
+ },
+ {
+  "name": "foldhash",
+  "version": "0.2.0",
+  "description": "A fast, non-cryptographic, minimally DoS-resistant hashing algorithm.",
+  "authors": [
+   "Orson Peters"
+  ],
+  "license": "Zlib",
+  "repository": "https://github.com/orlp/foldhash",
+  "homepage": ""
+ },
+ {
+  "name": "font-types",
+  "version": "0.12.7",
+  "description": "Scalar types used in fonts.",
+  "authors": [],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/googlefonts/fontations",
+  "homepage": ""
+ },
+ {
+  "name": "fontdb",
+  "version": "0.24.0",
+  "description": "A simple, in-memory font database with CSS-like queries.",
+  "authors": [
+   "Yevhenii Reizner"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/RazrFalcon/fontdb",
+  "homepage": ""
+ },
+ {
+  "name": "fontique",
+  "version": "0.12.0",
+  "description": "Font enumeration and fallback.",
+  "authors": [],
+  "license": "Apache-2.0 OR MIT",
+  "repository": "https://github.com/linebender/parley",
+  "homepage": ""
+ },
+ {
+  "name": "form_urlencoded",
+  "version": "1.2.3",
+  "description": "Parser and serializer for the application/x-www-form-urlencoded syntax, as used by HTML forms.",
+  "authors": [
+   "The rust-url developers"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/servo/rust-url",
+  "homepage": ""
+ },
+ {
+  "name": "futures-channel",
+  "version": "0.3.34",
+  "description": "Channels for asynchronous communication using futures-rs.",
+  "authors": [],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/rust-lang/futures-rs",
+  "homepage": "https://rust-lang.github.io/futures-rs"
+ },
+ {
+  "name": "futures-core",
+  "version": "0.3.34",
+  "description": "The core traits and types in for the `futures` library.",
+  "authors": [],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/rust-lang/futures-rs",
+  "homepage": "https://rust-lang.github.io/futures-rs"
+ },
+ {
+  "name": "futures-task",
+  "version": "0.3.34",
+  "description": "Tools for working with tasks.",
+  "authors": [],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/rust-lang/futures-rs",
+  "homepage": "https://rust-lang.github.io/futures-rs"
+ },
+ {
+  "name": "futures-util",
+  "version": "0.3.34",
+  "description": "Common utilities and extension traits for the futures-rs library.",
+  "authors": [],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/rust-lang/futures-rs",
+  "homepage": "https://rust-lang.github.io/futures-rs"
+ },
+ {
+  "name": "generic-array",
+  "version": "0.14.7",
+  "description": "Generic types implementing functionality of arrays",
+  "authors": [
+   "Bartłomiej Kamiński",
+   "Aaron Trent"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/fizyk20/generic-array.git",
+  "homepage": ""
+ },
+ {
+  "name": "getrandom",
+  "version": "0.2.17",
+  "description": "A small cross-platform library for retrieving random data from system source",
+  "authors": [
+   "The Rand Project Developers"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/rust-random/getrandom",
+  "homepage": ""
+ },
+ {
+  "name": "gif",
+  "version": "0.14.2",
+  "description": "GIF de- and encoder",
+  "authors": [
+   "The image-rs Developers"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/image-rs/image-gif",
+  "homepage": "https://github.com/image-rs/image-gif"
+ },
+ {
+  "name": "harfrust",
+  "version": "0.12.0",
+  "description": "A complete HarfBuzz shaping algorithm port to Rust.",
+  "authors": [],
+  "license": "MIT",
+  "repository": "https://github.com/harfbuzz/harfrust",
+  "homepage": ""
+ },
+ {
+  "name": "hashbrown",
+  "version": "0.16.1",
+  "description": "A Rust port of Google's SwissTable hash map",
+  "authors": [
+   "Amanieu d'Antras"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/rust-lang/hashbrown",
+  "homepage": ""
+ },
+ {
+  "name": "hashbrown",
+  "version": "0.17.2",
+  "description": "A Rust port of Google's SwissTable hash map",
+  "authors": [],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/rust-lang/hashbrown",
+  "homepage": ""
+ },
+ {
+  "name": "htmlparser",
+  "version": "0.2.1",
+  "description": "Pull-based, zero-allocation HTML parser.",
+  "authors": [
+   "Jeremie Drouet"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/jdrouet/htmlparser.git",
+  "homepage": "https://github.com/jdrouet/htmlparser"
+ },
+ {
+  "name": "http",
+  "version": "1.6.0",
+  "description": "A set of types for representing HTTP requests and responses.",
+  "authors": [
+   "Alex Crichton",
+   "Carl Lerche",
+   "Sean McArthur"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/hyperium/http",
+  "homepage": ""
+ },
+ {
+  "name": "http-body",
+  "version": "1.1.0",
+  "description": "Trait representing an asynchronous, streaming, HTTP request or response body.",
+  "authors": [
+   "Carl Lerche",
+   "Lucio Franco",
+   "Sean McArthur"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/hyperium/http-body",
+  "homepage": ""
+ },
+ {
+  "name": "http-body-util",
+  "version": "0.1.5",
+  "description": "Combinators and adapters for HTTP request or response bodies.",
+  "authors": [
+   "Carl Lerche",
+   "Lucio Franco",
+   "Sean McArthur"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/hyperium/http-body",
+  "homepage": ""
+ },
+ {
+  "name": "httparse",
+  "version": "1.10.1",
+  "description": "A tiny, safe, speedy, zero-copy HTTP/1.x parser.",
+  "authors": [
+   "Sean McArthur"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/seanmonstar/httparse",
+  "homepage": ""
+ },
+ {
+  "name": "httpdate",
+  "version": "1.0.3",
+  "description": "HTTP date parsing and formatting",
+  "authors": [
+   "Pyfisch"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/pyfisch/httpdate",
+  "homepage": ""
+ },
+ {
+  "name": "hyper",
+  "version": "1.13.1",
+  "description": "A protective and efficient HTTP library for all.",
+  "authors": [
+   "Sean McArthur"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/hyperium/hyper",
+  "homepage": "https://hyper.rs"
+ },
+ {
+  "name": "hyper-rustls",
+  "version": "0.27.10",
+  "description": "Rustls+hyper integration for pure rust HTTPS",
+  "authors": [],
+  "license": "Apache-2.0 OR ISC OR MIT",
+  "repository": "https://github.com/rustls/hyper-rustls",
+  "homepage": "https://github.com/rustls/hyper-rustls"
+ },
+ {
+  "name": "hyper-util",
+  "version": "0.1.21",
+  "description": "hyper utilities",
+  "authors": [
+   "Sean McArthur"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/hyperium/hyper-util",
+  "homepage": "https://hyper.rs"
+ },
+ {
+  "name": "i-slint-backend-selector",
+  "version": "1.19.1",
+  "description": "Helper crate to pick the default rendering backend for Slint",
+  "authors": [
+   "Slint Developers"
+  ],
+  "license": "GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0",
+  "repository": "https://github.com/slint-ui/slint",
+  "homepage": "https://slint.dev"
+ },
+ {
+  "name": "i-slint-backend-winit",
+  "version": "1.19.1",
+  "description": "Winit backend for Slint",
+  "authors": [
+   "Slint Developers"
+  ],
+  "license": "GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0",
+  "repository": "https://github.com/slint-ui/slint",
+  "homepage": "https://slint.dev"
+ },
+ {
+  "name": "i-slint-common",
+  "version": "1.19.1",
+  "description": "Helper crate for sharing code & data structures between i-slint-core and slint-compiler",
+  "authors": [
+   "Slint Developers"
+  ],
+  "license": "GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0",
+  "repository": "https://github.com/slint-ui/slint",
+  "homepage": "https://slint.dev"
+ },
+ {
+  "name": "i-slint-core",
+  "version": "1.19.1",
+  "description": "Internal Slint Runtime Library.",
+  "authors": [
+   "Slint Developers"
+  ],
+  "license": "GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0",
+  "repository": "https://github.com/slint-ui/slint",
+  "homepage": "https://slint.dev"
+ },
+ {
+  "name": "i-slint-renderer-software",
+  "version": "1.19.1",
+  "description": "Software renderer of Slint, for embedded GUIs on microcontrollers such as STM32, ESP32, and RP2040, and on devices without a GPU",
+  "authors": [
+   "Slint Developers"
+  ],
+  "license": "GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0",
+  "repository": "https://github.com/slint-ui/slint",
+  "homepage": "https://slint.dev"
+ },
+ {
+  "name": "icu_collections",
+  "version": "2.4.0",
+  "description": "Collection of API for use in ICU libraries.",
+  "authors": [
+   "The ICU4X Project Developers"
+  ],
+  "license": "Unicode-3.0",
+  "repository": "https://github.com/unicode-org/icu4x",
+  "homepage": "https://icu4x.unicode.org"
+ },
+ {
+  "name": "icu_decimal",
+  "version": "2.4.0",
+  "description": "API for formatting basic decimal numbers in a locale-sensitive way",
+  "authors": [
+   "The ICU4X Project Developers"
+  ],
+  "license": "Unicode-3.0",
+  "repository": "https://github.com/unicode-org/icu4x",
+  "homepage": "https://icu4x.unicode.org"
+ },
+ {
+  "name": "icu_decimal_data",
+  "version": "2.4.0",
+  "description": "Data for the icu_decimal crate",
+  "authors": [
+   "The ICU4X Project Developers"
+  ],
+  "license": "Unicode-3.0",
+  "repository": "https://github.com/unicode-org/icu4x",
+  "homepage": "https://icu4x.unicode.org"
+ },
+ {
+  "name": "icu_locale_core",
+  "version": "2.4.0",
+  "description": "API for managing Unicode Language and Locale Identifiers",
+  "authors": [
+   "The ICU4X Project Developers"
+  ],
+  "license": "Unicode-3.0",
+  "repository": "https://github.com/unicode-org/icu4x",
+  "homepage": "https://icu4x.unicode.org"
+ },
+ {
+  "name": "icu_locale_fallback",
+  "version": "2.4.0",
+  "description": "API for Locale Fallback algorithms",
+  "authors": [
+   "The ICU4X Project Developers"
+  ],
+  "license": "Unicode-3.0",
+  "repository": "https://github.com/unicode-org/icu4x",
+  "homepage": "https://icu4x.unicode.org"
+ },
+ {
+  "name": "icu_locale_fallback_data",
+  "version": "2.4.0",
+  "description": "Data for the icu_locale_fallback crate",
+  "authors": [
+   "The ICU4X Project Developers"
+  ],
+  "license": "Unicode-3.0",
+  "repository": "https://github.com/unicode-org/icu4x",
+  "homepage": "https://icu4x.unicode.org"
+ },
+ {
+  "name": "icu_normalizer",
+  "version": "2.4.0",
+  "description": "API for normalizing text into Unicode Normalization Forms",
+  "authors": [
+   "The ICU4X Project Developers"
+  ],
+  "license": "Unicode-3.0",
+  "repository": "https://github.com/unicode-org/icu4x",
+  "homepage": "https://icu4x.unicode.org"
+ },
+ {
+  "name": "icu_normalizer_data",
+  "version": "2.4.0",
+  "description": "Data for the icu_normalizer crate",
+  "authors": [
+   "The ICU4X Project Developers"
+  ],
+  "license": "Unicode-3.0",
+  "repository": "https://github.com/unicode-org/icu4x",
+  "homepage": "https://icu4x.unicode.org"
+ },
+ {
+  "name": "icu_properties",
+  "version": "2.4.0",
+  "description": "Definitions for Unicode properties",
+  "authors": [
+   "The ICU4X Project Developers"
+  ],
+  "license": "Unicode-3.0",
+  "repository": "https://github.com/unicode-org/icu4x",
+  "homepage": "https://icu4x.unicode.org"
+ },
+ {
+  "name": "icu_properties_data",
+  "version": "2.4.0",
+  "description": "Data for the icu_properties crate",
+  "authors": [
+   "The ICU4X Project Developers"
+  ],
+  "license": "Unicode-3.0",
+  "repository": "https://github.com/unicode-org/icu4x",
+  "homepage": "https://icu4x.unicode.org"
+ },
+ {
+  "name": "icu_provider",
+  "version": "2.4.0",
+  "description": "Trait and struct definitions for the ICU data provider",
+  "authors": [
+   "The ICU4X Project Developers"
+  ],
+  "license": "Unicode-3.0",
+  "repository": "https://github.com/unicode-org/icu4x",
+  "homepage": "https://icu4x.unicode.org"
+ },
+ {
+  "name": "icu_segmenter",
+  "version": "2.4.0",
+  "description": "Unicode line breaking and text segmentation algorithms for text boundaries analysis",
+  "authors": [
+   "The ICU4X Project Developers"
+  ],
+  "license": "Unicode-3.0",
+  "repository": "https://github.com/unicode-org/icu4x",
+  "homepage": "https://icu4x.unicode.org"
+ },
+ {
+  "name": "icu_segmenter_data",
+  "version": "2.4.0",
+  "description": "Data for the icu_segmenter crate",
+  "authors": [
+   "The ICU4X Project Developers"
+  ],
+  "license": "Unicode-3.0",
+  "repository": "https://github.com/unicode-org/icu4x",
+  "homepage": "https://icu4x.unicode.org"
+ },
+ {
+  "name": "idna",
+  "version": "1.1.0",
+  "description": "IDNA (Internationalizing Domain Names in Applications) and Punycode.",
+  "authors": [
+   "The rust-url developers"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/servo/rust-url/",
+  "homepage": ""
+ },
+ {
+  "name": "idna_adapter",
+  "version": "1.2.2",
+  "description": "Back end adapter for idna",
+  "authors": [
+   "The rust-url developers"
+  ],
+  "license": "Apache-2.0 OR MIT",
+  "repository": "https://github.com/hsivonen/idna_adapter",
+  "homepage": "https://docs.rs/crate/idna_adapter/latest"
+ },
+ {
+  "name": "image",
+  "version": "0.25.10",
+  "description": "Imaging library. Provides basic image processing and encoders/decoders for common image formats.",
+  "authors": [
+   "The image-rs Developers"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/image-rs/image",
+  "homepage": "https://github.com/image-rs/image"
+ },
+ {
+  "name": "image-webp",
+  "version": "0.2.5",
+  "description": "WebP encoding and decoding in pure Rust",
+  "authors": [],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/image-rs/image-webp",
+  "homepage": "https://github.com/image-rs/image-webp"
+ },
+ {
+  "name": "imagesize",
+  "version": "0.15.0",
+  "description": "Quick probing of image dimensions without loading the entire file.",
+  "authors": [
+   "Maid Dog"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/Roughsketch/imagesize",
+  "homepage": ""
+ },
+ {
+  "name": "imgref",
+  "version": "1.12.3",
+  "description": "A basic 2-dimensional slice for safe and convenient handling of pixel buffers with width, height & stride",
+  "authors": [
+   "Kornel Lesiński"
+  ],
+  "license": "CC0-1.0 OR Apache-2.0",
+  "repository": "https://github.com/kornelski/imgref",
+  "homepage": "https://lib.rs/crates/imgref"
+ },
+ {
+  "name": "ipnet",
+  "version": "2.12.3",
+  "description": "Provides types and useful methods for working with IPv4 and IPv6 network addresses, commonly called IP prefixes. The new `IpNet`, `Ipv4Net`, and `Ipv6Net` types build on the existing `IpAddr`, `Ipv4Addr`, and `Ipv6Addr` types already provided in Rust's standard library and align to their design to stay consistent. The module also provides useful traits that extend `Ipv4Addr` and `Ipv6Addr` with methods for `Add`, `Sub`, `BitAnd`, and `BitOr` operations. The module only uses stable feature so it is guaranteed to compile using the stable toolchain.",
+  "authors": [
+   "Kris Price"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/krisprice/ipnet",
+  "homepage": ""
+ },
+ {
+  "name": "itertools",
+  "version": "0.15.0",
+  "description": "Extra iterator adaptors, iterator methods, free functions, and macros.",
+  "authors": [
+   "bluss"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/rust-itertools/itertools",
+  "homepage": ""
+ },
+ {
+  "name": "itoa",
+  "version": "1.0.19",
+  "description": "Fast integer primitive to string conversion",
+  "authors": [
+   "David Tolnay"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/dtolnay/itoa",
+  "homepage": ""
+ },
+ {
+  "name": "keyboard-types",
+  "version": "0.8.3",
+  "description": "Contains types to define keyboard related events.",
+  "authors": [
+   "Pyfisch"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/rust-windowing/keyboard-types",
+  "homepage": ""
+ },
+ {
+  "name": "kurbo",
+  "version": "0.13.1",
+  "description": "A 2D curves library",
+  "authors": [],
+  "license": "Apache-2.0 OR MIT",
+  "repository": "https://github.com/linebender/kurbo",
+  "homepage": ""
+ },
+ {
+  "name": "libc",
+  "version": "0.2.191",
+  "description": "Raw FFI bindings to platform libraries like libc.",
+  "authors": [],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/rust-lang/libc",
+  "homepage": ""
+ },
+ {
+  "name": "libm",
+  "version": "0.2.16",
+  "description": "libm in pure Rust",
+  "authors": [
+   "Alex Crichton",
+   "Amanieu d'Antras",
+   "Jorge Aparicio",
+   "Trevor Gross"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/rust-lang/compiler-builtins",
+  "homepage": ""
+ },
+ {
+  "name": "linebender_resource_handle",
+  "version": "0.1.1",
+  "description": "Raw resource handle for immutable blobs with dynamic lifetimes.",
+  "authors": [],
+  "license": "Apache-2.0 OR MIT",
+  "repository": "https://github.com/linebender/raw_resource_handle",
+  "homepage": ""
+ },
+ {
+  "name": "litemap",
+  "version": "0.8.3",
+  "description": "A key-value Map implementation based on a flat, sorted Vec.",
+  "authors": [
+   "The ICU4X Project Developers"
+  ],
+  "license": "Unicode-3.0",
+  "repository": "https://github.com/unicode-org/icu4x",
+  "homepage": ""
+ },
+ {
+  "name": "log",
+  "version": "0.4.35",
+  "description": "A lightweight logging facade for Rust",
+  "authors": [
+   "The Rust Project Developers"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/rust-lang/log",
+  "homepage": ""
+ },
+ {
+  "name": "lyon_algorithms",
+  "version": "1.0.22",
+  "description": "2D Path manipulation/transformation algorithms.",
+  "authors": [
+   "Nicolas Silva"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/nical/lyon",
+  "homepage": ""
+ },
+ {
+  "name": "lyon_extra",
+  "version": "1.1.0",
+  "description": "Various optional utilities for the lyon crate.",
+  "authors": [
+   "Nicolas Silva"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/nical/lyon",
+  "homepage": ""
+ },
+ {
+  "name": "lyon_geom",
+  "version": "1.0.20",
+  "description": "2D quadratic and cubic bézier arcs and line segment math on top of euclid.",
+  "authors": [
+   "Nicolas Silva"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/nical/lyon",
+  "homepage": ""
+ },
+ {
+  "name": "lyon_path",
+  "version": "1.0.19",
+  "description": "Types and utilities to store, build and iterate over 2D paths.",
+  "authors": [
+   "Nicolas Silva"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/nical/lyon",
+  "homepage": ""
+ },
+ {
+  "name": "matchit",
+  "version": "0.8.4",
+  "description": "A high performance, zero-copy URL router.",
+  "authors": [
+   "Ibraheem Ahmed"
+  ],
+  "license": "MIT AND BSD-3-Clause",
+  "repository": "https://github.com/ibraheemdev/matchit",
+  "homepage": ""
+ },
+ {
+  "name": "memchr",
+  "version": "2.8.4",
+  "description": "Provides extremely fast (uses SIMD on x86_64, aarch64 and wasm32) routines for 1, 2 or 3 byte search and single substring search.",
+  "authors": [
+   "Andrew Gallant",
+   "bluss"
+  ],
+  "license": "Unlicense OR MIT",
+  "repository": "https://github.com/BurntSushi/memchr",
+  "homepage": "https://github.com/BurntSushi/memchr"
+ },
+ {
+  "name": "memmap2",
+  "version": "0.9.12",
+  "description": "Cross-platform Rust API for memory-mapped file IO",
+  "authors": [
+   "Dan Burkert",
+   "Yevhenii Reizner",
+   "The Contributors"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/RazrFalcon/memmap2-rs",
+  "homepage": ""
+ },
+ {
+  "name": "memoffset",
+  "version": "0.9.1",
+  "description": "offset_of functionality for Rust structs.",
+  "authors": [
+   "Gilad Naaman"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/Gilnaa/memoffset",
+  "homepage": ""
+ },
+ {
+  "name": "mime",
+  "version": "0.3.18",
+  "description": "Strongly Typed Mimes",
+  "authors": [
+   "Sean McArthur"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/hyperium/mime",
+  "homepage": ""
+ },
+ {
+  "name": "miniz_oxide",
+  "version": "0.8.9",
+  "description": "DEFLATE compression and decompression library rewritten in Rust based on miniz",
+  "authors": [
+   "Frommi",
+   "oyvindln",
+   "Rich Geldreich richgel99@gmail.com"
+  ],
+  "license": "MIT OR Zlib OR Apache-2.0",
+  "repository": "https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide",
+  "homepage": "https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide"
+ },
+ {
+  "name": "miniz_oxide",
+  "version": "0.9.1",
+  "description": "DEFLATE compression and decompression library rewritten in Rust based on miniz",
+  "authors": [
+   "Frommi",
+   "oyvindln",
+   "Rich Geldreich richgel99@gmail.com"
+  ],
+  "license": "MIT OR Zlib OR Apache-2.0",
+  "repository": "https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide",
+  "homepage": "https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide"
+ },
+ {
+  "name": "mio",
+  "version": "1.2.5",
+  "description": "Lightweight non-blocking I/O.",
+  "authors": [
+   "Carl Lerche",
+   "Thomas de Zeeuw",
+   "Tokio Contributors"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/tokio-rs/mio",
+  "homepage": "https://github.com/tokio-rs/mio"
+ },
+ {
+  "name": "moxcms",
+  "version": "0.8.1",
+  "description": "Simple Color Management in Rust",
+  "authors": [
+   "Radzivon Bartoshyk"
+  ],
+  "license": "BSD-3-Clause OR Apache-2.0",
+  "repository": "https://github.com/awxkee/moxcms.git",
+  "homepage": "https://github.com/awxkee/moxcms"
+ },
+ {
+  "name": "muda",
+  "version": "0.21.2",
+  "description": "Menu Utilities for Desktop Applications",
+  "authors": [],
+  "license": "Apache-2.0 OR MIT",
+  "repository": "https://github.com/tauri-apps/muda",
+  "homepage": ""
+ },
+ {
+  "name": "muda",
+  "version": "0.22.3",
+  "description": "Menu Utilities for Desktop Applications",
+  "authors": [],
+  "license": "Apache-2.0 OR MIT",
+  "repository": "https://github.com/tauri-apps/muda",
+  "homepage": ""
+ },
+ {
+  "name": "notify",
+  "version": "9.0.0",
+  "description": "Cross-platform filesystem notification library",
+  "authors": [
+   "Félix Saparelli",
+   "Daniel Faust",
+   "Aron Heinecke"
+  ],
+  "license": "CC0-1.0",
+  "repository": "https://github.com/notify-rs/notify.git",
+  "homepage": "https://github.com/notify-rs/notify"
+ },
+ {
+  "name": "notify-types",
+  "version": "2.3.1",
+  "description": "Types used by the notify crate",
+  "authors": [
+   "Daniel Faust"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/notify-rs/notify.git",
+  "homepage": "https://github.com/notify-rs/notify"
+ },
+ {
+  "name": "num-traits",
+  "version": "0.2.19",
+  "description": "Numeric traits for generic mathematics",
+  "authors": [
+   "The Rust Project Developers"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/rust-num/num-traits",
+  "homepage": "https://github.com/rust-num/num-traits"
+ },
+ {
+  "name": "once_cell",
+  "version": "1.21.4",
+  "description": "Single assignment cells and lazy values.",
+  "authors": [
+   "Aleksey Kladov"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/matklad/once_cell",
+  "homepage": ""
+ },
+ {
+  "name": "parlance",
+  "version": "0.1.2",
+  "description": "Fundamental text property types",
+  "authors": [],
+  "license": "Apache-2.0 OR MIT",
+  "repository": "https://github.com/linebender/parley",
+  "homepage": ""
+ },
+ {
+  "name": "parley",
+  "version": "0.12.0",
+  "description": "Parley provides an API for implementing rich text layout.",
+  "authors": [],
+  "license": "Apache-2.0 OR MIT",
+  "repository": "https://github.com/linebender/parley",
+  "homepage": ""
+ },
+ {
+  "name": "parley_data",
+  "version": "0.12.0",
+  "description": "Unicode data for Parley",
+  "authors": [],
+  "license": "Apache-2.0 OR MIT",
+  "repository": "https://github.com/linebender/parley",
+  "homepage": ""
+ },
+ {
+  "name": "parley_emoji",
+  "version": "0.12.0",
+  "description": "Emoji presentation resolution for text layout in Parley.",
+  "authors": [],
+  "license": "MIT",
+  "repository": "https://github.com/linebender/parley",
+  "homepage": ""
+ },
+ {
+  "name": "parley_engine",
+  "version": "0.12.0",
+  "description": "Parley Engine provides low level APIs for implementing text layout.",
+  "authors": [],
+  "license": "Apache-2.0 OR MIT",
+  "repository": "https://github.com/linebender/parley",
+  "homepage": ""
+ },
+ {
+  "name": "percent-encoding",
+  "version": "2.3.2",
+  "description": "Percent encoding and decoding",
+  "authors": [
+   "The rust-url developers"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/servo/rust-url/",
+  "homepage": ""
+ },
+ {
+  "name": "pico-args",
+  "version": "0.5.0",
+  "description": "An ultra simple CLI arguments parser.",
+  "authors": [
+   "Yevhenii Reizner"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/RazrFalcon/pico-args",
+  "homepage": ""
+ },
+ {
+  "name": "pin-project",
+  "version": "1.2.0",
+  "description": "A crate for safe and ergonomic pin-projection.",
+  "authors": [],
+  "license": "Apache-2.0 OR MIT",
+  "repository": "https://github.com/taiki-e/pin-project",
+  "homepage": ""
+ },
+ {
+  "name": "pin-project-lite",
+  "version": "0.2.19",
+  "description": "A lightweight version of pin-project written with declarative macros.",
+  "authors": [],
+  "license": "Apache-2.0 OR MIT",
+  "repository": "https://github.com/taiki-e/pin-project-lite",
+  "homepage": ""
+ },
+ {
+  "name": "pin-weak",
+  "version": "1.1.0",
+  "description": "Small wrapper around an equivalent of Pin<Weak<T>>",
+  "authors": [
+   "Olivier Goffart"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/sixtyfpsui/pin-weak",
+  "homepage": ""
+ },
+ {
+  "name": "png",
+  "version": "0.18.1",
+  "description": "PNG decoding and encoding library in pure Rust",
+  "authors": [
+   "The image-rs Developers"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/image-rs/image-png",
+  "homepage": ""
+ },
+ {
+  "name": "polycool",
+  "version": "0.4.0",
+  "description": "Polynomial root-finding",
+  "authors": [],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/linebender/kurbo",
+  "homepage": ""
+ },
+ {
+  "name": "portable-atomic",
+  "version": "1.15.0",
+  "description": "Portable atomic types including support for 128-bit atomics, atomic float, etc.",
+  "authors": [],
+  "license": "Apache-2.0 OR MIT",
+  "repository": "https://github.com/taiki-e/portable-atomic",
+  "homepage": ""
+ },
+ {
+  "name": "potential_utf",
+  "version": "0.1.6",
+  "description": "Unvalidated string and character types",
+  "authors": [
+   "The ICU4X Project Developers"
+  ],
+  "license": "Unicode-3.0",
+  "repository": "https://github.com/unicode-org/icu4x",
+  "homepage": "https://icu4x.unicode.org"
+ },
+ {
+  "name": "pulldown-cmark",
+  "version": "0.13.6",
+  "description": "A pull parser for CommonMark",
+  "authors": [
+   "Raph Levien",
+   "Marcus Klaas de Vries"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/raphlinus/pulldown-cmark",
+  "homepage": ""
+ },
+ {
+  "name": "pxfm",
+  "version": "0.1.30",
+  "description": "Fast and accurate math",
+  "authors": [
+   "Radzivon Bartoshyk"
+  ],
+  "license": "BSD-3-Clause OR Apache-2.0",
+  "repository": "https://github.com/awxkee/pxfm",
+  "homepage": ""
+ },
+ {
+  "name": "quick-error",
+  "version": "2.0.1",
+  "description": "A macro which makes error types pleasant to write.",
+  "authors": [
+   "Paul Colomiets",
+   "Colin Kiegel"
+  ],
+  "license": "MIT/Apache-2.0",
+  "repository": "http://github.com/tailhook/quick-error",
+  "homepage": "http://github.com/tailhook/quick-error"
+ },
+ {
+  "name": "raw-window-handle",
+  "version": "0.6.2",
+  "description": "Interoperability library for Rust Windowing applications.",
+  "authors": [
+   "Osspial"
+  ],
+  "license": "MIT OR Apache-2.0 OR Zlib",
+  "repository": "https://github.com/rust-windowing/raw-window-handle",
+  "homepage": ""
+ },
+ {
+  "name": "read-fonts",
+  "version": "0.41.0",
+  "description": "Reading OpenType font files.",
+  "authors": [],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/googlefonts/fontations",
+  "homepage": ""
+ },
+ {
+  "name": "reqwest",
+  "version": "0.12.28",
+  "description": "higher level HTTP client library",
+  "authors": [
+   "Sean McArthur"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/seanmonstar/reqwest",
+  "homepage": ""
+ },
+ {
+  "name": "resvg",
+  "version": "0.49.0",
+  "description": "An SVG rendering library.",
+  "authors": [],
+  "license": "Apache-2.0 OR MIT",
+  "repository": "https://github.com/linebender/resvg",
+  "homepage": ""
+ },
+ {
+  "name": "rgb",
+  "version": "0.8.53",
+  "description": "`struct RGB/RGBA/etc.` for sharing pixels between crates + convenience methods for color manipulation. Allows no-copy high-level interoperability. Also adds common convenience methods and implements standard Rust traits to make `RGB`/`RGBA` pixels and slices first-class Rust objects.",
+  "authors": [
+   "Kornel Lesiński",
+   "James Forster"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/kornelski/rust-rgb",
+  "homepage": "https://lib.rs/crates/rgb"
+ },
+ {
+  "name": "ring",
+  "version": "0.17.14",
+  "description": "An experiment.",
+  "authors": [],
+  "license": "Apache-2.0 AND ISC",
+  "repository": "https://github.com/briansmith/ring",
+  "homepage": ""
+ },
+ {
+  "name": "roxmltree",
+  "version": "0.21.2",
+  "description": "Represent an XML as a read-only tree.",
+  "authors": [
+   "Yevhenii Reizner"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/RazrFalcon/roxmltree",
+  "homepage": ""
+ },
+ {
+  "name": "rustls",
+  "version": "0.23.48",
+  "description": "Rustls is a modern TLS library written in Rust.",
+  "authors": [],
+  "license": "Apache-2.0 OR ISC OR MIT",
+  "repository": "https://github.com/rustls/rustls",
+  "homepage": "https://github.com/rustls/rustls"
+ },
+ {
+  "name": "rustls-pki-types",
+  "version": "1.16.0",
+  "description": "Shared types for the rustls PKI ecosystem",
+  "authors": [],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/rustls/pki-types",
+  "homepage": "https://github.com/rustls/pki-types"
+ },
+ {
+  "name": "rustls-webpki",
+  "version": "0.103.17",
+  "description": "Web PKI X.509 Certificate Verification.",
+  "authors": [],
+  "license": "ISC",
+  "repository": "https://github.com/rustls/webpki",
+  "homepage": ""
+ },
+ {
+  "name": "ryu",
+  "version": "1.0.23",
+  "description": "Fast floating point to string conversion",
+  "authors": [
+   "David Tolnay"
+  ],
+  "license": "Apache-2.0 OR BSL-1.0",
+  "repository": "https://github.com/dtolnay/ryu",
+  "homepage": ""
+ },
+ {
+  "name": "same-file",
+  "version": "1.0.6",
+  "description": "A simple crate for determining whether two file paths point to the same file.",
+  "authors": [
+   "Andrew Gallant"
+  ],
+  "license": "Unlicense/MIT",
+  "repository": "https://github.com/BurntSushi/same-file",
+  "homepage": "https://github.com/BurntSushi/same-file"
+ },
+ {
+  "name": "scoped-tls-hkt",
+  "version": "0.1.5",
+  "description": "A more flexible version of `scoped-tls`, allowing the following additional features: - Storage of references to dynamically sized types. - Storage of mutable references. - Storage of types containing unbound lifetime parameters (higher-kinded types). - Some combination of the above.",
+  "authors": [
+   "Diggory Blake"
+  ],
+  "license": "MIT/Apache-2.0",
+  "repository": "https://github.com/Diggsey/scoped-tls-hkt",
+  "homepage": "https://github.com/Diggsey/scoped-tls-hkt"
+ },
+ {
+  "name": "scopeguard",
+  "version": "1.2.0",
+  "description": "A RAII scope guard that will run a given closure when it goes out of scope, even if the code between panics (assuming unwinding panic). Defines the macros `defer!`, `defer_on_unwind!`, `defer_on_success!` as shorthands for guards with one of the implemented strategies.",
+  "authors": [
+   "bluss"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/bluss/scopeguard",
+  "homepage": ""
+ },
+ {
+  "name": "semver",
+  "version": "1.0.28",
+  "description": "Parser and evaluator for Cargo's flavor of Semantic Versioning",
+  "authors": [
+   "David Tolnay"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/dtolnay/semver",
+  "homepage": ""
+ },
+ {
+  "name": "serde",
+  "version": "1.0.230",
+  "description": "A generic serialization/deserialization framework",
+  "authors": [
+   "Erick Tryzelaar",
+   "David Tolnay"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/serde-rs/serde",
+  "homepage": "https://serde.rs"
+ },
+ {
+  "name": "serde_core",
+  "version": "1.0.230",
+  "description": "Serde traits only, with no support for derive -- use the `serde` crate instead",
+  "authors": [
+   "Erick Tryzelaar",
+   "David Tolnay"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/serde-rs/serde",
+  "homepage": "https://serde.rs"
+ },
+ {
+  "name": "serde_json",
+  "version": "1.0.157",
+  "description": "A JSON serialization file format",
+  "authors": [],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/serde-rs/json",
+  "homepage": ""
+ },
+ {
+  "name": "serde_path_to_error",
+  "version": "0.1.20",
+  "description": "Path to the element that failed to deserialize",
+  "authors": [
+   "David Tolnay"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/dtolnay/path-to-error",
+  "homepage": ""
+ },
+ {
+  "name": "serde_urlencoded",
+  "version": "0.7.1",
+  "description": "`x-www-form-urlencoded` meets Serde",
+  "authors": [
+   "Anthony Ramine"
+  ],
+  "license": "MIT/Apache-2.0",
+  "repository": "https://github.com/nox/serde_urlencoded",
+  "homepage": ""
+ },
+ {
+  "name": "sha2",
+  "version": "0.10.9",
+  "description": "Pure Rust implementation of the SHA-2 hash function family including SHA-224, SHA-256, SHA-384, and SHA-512.",
+  "authors": [
+   "RustCrypto Developers"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/RustCrypto/hashes",
+  "homepage": ""
+ },
+ {
+  "name": "simd-adler32",
+  "version": "0.3.10",
+  "description": "A SIMD-accelerated Adler-32 hash algorithm implementation.",
+  "authors": [
+   "Marvin Countryman"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/mcountryman/simd-adler32",
+  "homepage": ""
+ },
+ {
+  "name": "simplecss",
+  "version": "0.2.2",
+  "description": "A simple CSS 2 parser and selector.",
+  "authors": [],
+  "license": "Apache-2.0 OR MIT",
+  "repository": "https://github.com/linebender/simplecss",
+  "homepage": ""
+ },
+ {
+  "name": "siphasher",
+  "version": "1.0.4",
+  "description": "SipHash-2-4 and SipHash-1-3 keyed hash functions in pure Rust, with 64-bit and 128-bit output and no_std support",
+  "authors": [
+   "Frank Denis"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/jedisct1/rust-siphash",
+  "homepage": "https://docs.rs/siphasher"
+ },
+ {
+  "name": "skrifa",
+  "version": "0.44.0",
+  "description": "Metadata reader and glyph scaler for OpenType fonts.",
+  "authors": [],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/googlefonts/fontations",
+  "homepage": ""
+ },
+ {
+  "name": "slab",
+  "version": "0.4.12",
+  "description": "Pre-allocated storage for a uniform data type",
+  "authors": [
+   "Carl Lerche"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/tokio-rs/slab",
+  "homepage": ""
+ },
+ {
+  "name": "slint",
+  "version": "1.19.1",
+  "description": "Declarative GUI toolkit to build native user interfaces for desktop, Android, iOS, the web, and embedded devices, from microcontrollers to embedded Linux",
+  "authors": [
+   "Slint Developers"
+  ],
+  "license": "GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0",
+  "repository": "https://github.com/slint-ui/slint",
+  "homepage": "https://slint.rs"
+ },
+ {
+  "name": "slotmap",
+  "version": "1.1.1",
+  "description": "Slotmap data structure",
+  "authors": [
+   "Orson Peters"
+  ],
+  "license": "Zlib",
+  "repository": "https://github.com/orlp/slotmap",
+  "homepage": ""
+ },
+ {
+  "name": "smallvec",
+  "version": "1.16.6",
+  "description": "'Small vector' optimization: store up to a small number of items on the stack",
+  "authors": [
+   "The Servo Project Developers"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/smallvec/smallvec",
+  "homepage": "https://smallvec.rs"
+ },
+ {
+  "name": "smol_str",
+  "version": "0.2.2",
+  "description": "small-string optimized string type with O(1) clone",
+  "authors": [
+   "Aleksey Kladov"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/rust-analyzer/smol_str",
+  "homepage": ""
+ },
+ {
+  "name": "socket2",
+  "version": "0.6.5",
+  "description": "Utilities for handling networking sockets with a maximal amount of configuration possible intended.",
+  "authors": [
+   "Alex Crichton",
+   "Thomas de Zeeuw"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/rust-lang/socket2",
+  "homepage": "https://github.com/rust-lang/socket2"
+ },
+ {
+  "name": "softbuffer",
+  "version": "0.4.8",
+  "description": "Cross-platform software buffer",
+  "authors": [],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/rust-windowing/softbuffer",
+  "homepage": ""
+ },
+ {
+  "name": "stable_deref_trait",
+  "version": "1.2.1",
+  "description": "An unsafe marker trait for types like Box and Rc that dereference to a stable address even when moved, and hence can be used with libraries such as owning_ref and rental.",
+  "authors": [
+   "Robert Grosse"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/storyyeller/stable_deref_trait",
+  "homepage": ""
+ },
+ {
+  "name": "strict-num",
+  "version": "0.1.1",
+  "description": "A collection of bounded numeric types",
+  "authors": [
+   "Yevhenii Reizner"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/RazrFalcon/strict-num",
+  "homepage": ""
+ },
+ {
+  "name": "strum",
+  "version": "0.28.0",
+  "description": "Helpful macros for working with enums and strings",
+  "authors": [
+   "Peter Glotfelty"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/Peternator7/strum",
+  "homepage": "https://github.com/Peternator7/strum"
+ },
+ {
+  "name": "subtle",
+  "version": "2.6.1",
+  "description": "Pure-Rust traits and utilities for constant-time cryptographic implementations.",
+  "authors": [
+   "Isis Lovecruft",
+   "Henry de Valence"
+  ],
+  "license": "BSD-3-Clause",
+  "repository": "https://github.com/dalek-cryptography/subtle",
+  "homepage": "https://dalek.rs/"
+ },
+ {
+  "name": "svgtypes",
+  "version": "0.16.2",
+  "description": "SVG types parser.",
+  "authors": [],
+  "license": "Apache-2.0 OR MIT",
+  "repository": "https://github.com/linebender/svgtypes",
+  "homepage": ""
+ },
+ {
+  "name": "swash",
+  "version": "0.2.10",
+  "description": "Font introspection, complex text shaping and glyph rendering.",
+  "authors": [
+   "Chad Brokaw"
+  ],
+  "license": "Apache-2.0 OR MIT",
+  "repository": "https://github.com/dfrg/swash",
+  "homepage": "https://github.com/dfrg/swash"
+ },
+ {
+  "name": "sync_wrapper",
+  "version": "1.0.3",
+  "description": "A tool for enlisting the compiler's help in proving the absence of concurrency",
+  "authors": [
+   "Actyx AG"
+  ],
+  "license": "Apache-2.0",
+  "repository": "https://github.com/Actyx/sync_wrapper",
+  "homepage": "https://docs.rs/sync_wrapper"
+ },
+ {
+  "name": "sys-locale",
+  "version": "0.3.2",
+  "description": "Small and lightweight library to obtain the active system locale",
+  "authors": [
+   "1Password"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/1Password/sys-locale",
+  "homepage": ""
+ },
+ {
+  "name": "taffy",
+  "version": "0.15.1",
+  "description": "A flexible UI layout library",
+  "authors": [
+   "Alice Cecile",
+   "Johnathan Kelley",
+   "Nico Burns"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/DioxusLabs/taffy",
+  "homepage": ""
+ },
+ {
+  "name": "thiserror",
+  "version": "2.0.21",
+  "description": "derive(Error)",
+  "authors": [
+   "David Tolnay"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/dtolnay/thiserror",
+  "homepage": ""
+ },
+ {
+  "name": "tiny-skia",
+  "version": "0.12.0",
+  "description": "A tiny Skia subset ported to Rust.",
+  "authors": [
+   "Yevhenii Reizner"
+  ],
+  "license": "BSD-3-Clause",
+  "repository": "https://github.com/linebender/tiny-skia",
+  "homepage": ""
+ },
+ {
+  "name": "tiny-skia-path",
+  "version": "0.12.0",
+  "description": "A tiny-skia Bezier path implementation",
+  "authors": [
+   "Yevhenii Reizner"
+  ],
+  "license": "BSD-3-Clause",
+  "repository": "https://github.com/linebender/tiny-skia/tree/master/path",
+  "homepage": ""
+ },
+ {
+  "name": "tinystr",
+  "version": "0.8.5",
+  "description": "A small ASCII-only bounded length string representation.",
+  "authors": [
+   "The ICU4X Project Developers"
+  ],
+  "license": "Unicode-3.0",
+  "repository": "https://github.com/unicode-org/icu4x",
+  "homepage": ""
+ },
+ {
+  "name": "tinyvec",
+  "version": "1.13.3",
+  "description": "`tinyvec` provides 100% safe vec-like data structures.",
+  "authors": [
+   "Lokathor"
+  ],
+  "license": "Zlib OR Apache-2.0 OR MIT",
+  "repository": "https://github.com/Lokathor/tinyvec",
+  "homepage": ""
+ },
+ {
+  "name": "tokio",
+  "version": "1.54.1",
+  "description": "An event-driven, non-blocking I/O platform for writing asynchronous I/O backed applications.",
+  "authors": [
+   "Tokio Contributors"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/tokio-rs/tokio",
+  "homepage": "https://tokio.rs"
+ },
+ {
+  "name": "tokio-rustls",
+  "version": "0.26.6",
+  "description": "Asynchronous TLS/SSL streams for Tokio using Rustls.",
+  "authors": [],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/rustls/tokio-rustls",
+  "homepage": "https://github.com/rustls/tokio-rustls"
+ },
+ {
+  "name": "tower",
+  "version": "0.5.3",
+  "description": "Tower is a library of modular and reusable components for building robust clients and servers.",
+  "authors": [
+   "Tower Maintainers"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/tower-rs/tower",
+  "homepage": "https://github.com/tower-rs/tower"
+ },
+ {
+  "name": "tower-http",
+  "version": "0.6.11",
+  "description": "Tower middleware and utilities for HTTP clients and servers",
+  "authors": [
+   "Tower Maintainers"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/tower-rs/tower-http",
+  "homepage": "https://github.com/tower-rs/tower-http"
+ },
+ {
+  "name": "tower-layer",
+  "version": "0.3.3",
+  "description": "Decorates a `Service` to allow easy composition between `Service`s.",
+  "authors": [
+   "Tower Maintainers"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/tower-rs/tower",
+  "homepage": "https://github.com/tower-rs/tower"
+ },
+ {
+  "name": "tower-service",
+  "version": "0.3.3",
+  "description": "Trait representing an asynchronous, request / response based, client or server.",
+  "authors": [
+   "Tower Maintainers"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/tower-rs/tower",
+  "homepage": "https://github.com/tower-rs/tower"
+ },
+ {
+  "name": "tracing",
+  "version": "0.1.44",
+  "description": "Application-level tracing for Rust.",
+  "authors": [
+   "Eliza Weisman",
+   "Tokio Contributors"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/tokio-rs/tracing",
+  "homepage": "https://tokio.rs"
+ },
+ {
+  "name": "tracing-core",
+  "version": "0.1.36",
+  "description": "Core primitives for application-level tracing.",
+  "authors": [
+   "Tokio Contributors"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/tokio-rs/tracing",
+  "homepage": "https://tokio.rs"
+ },
+ {
+  "name": "tray-icon",
+  "version": "0.28.0",
+  "description": "Create tray icons for desktop applications",
+  "authors": [],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/tauri-apps/tray-icon",
+  "homepage": ""
+ },
+ {
+  "name": "try-lock",
+  "version": "0.2.5",
+  "description": "A lightweight atomic lock.",
+  "authors": [
+   "Sean McArthur"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/seanmonstar/try-lock",
+  "homepage": "https://github.com/seanmonstar/try-lock"
+ },
+ {
+  "name": "typenum",
+  "version": "1.20.1",
+  "description": "Typenum is a Rust library for type-level numbers evaluated at compile time. It currently supports bits, unsigned integers, and signed integers. It also provides a type-level array of type-level numbers, but its implementation is incomplete.",
+  "authors": [],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/paholg/typenum",
+  "homepage": ""
+ },
+ {
+  "name": "unicase",
+  "version": "2.10.0",
+  "description": "A case-insensitive wrapper around strings.",
+  "authors": [
+   "Sean McArthur"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/seanmonstar/unicase",
+  "homepage": ""
+ },
+ {
+  "name": "unicode-bidi",
+  "version": "0.3.18",
+  "description": "Implementation of the Unicode Bidirectional Algorithm",
+  "authors": [
+   "The Servo Project Developers"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/servo/unicode-bidi",
+  "homepage": ""
+ },
+ {
+  "name": "unicode-linebreak",
+  "version": "0.1.5",
+  "description": "Implementation of the Unicode Line Breaking Algorithm",
+  "authors": [
+   "Axel Forsman"
+  ],
+  "license": "Apache-2.0",
+  "repository": "https://github.com/axelf4/unicode-linebreak",
+  "homepage": "https://github.com/axelf4/unicode-linebreak"
+ },
+ {
+  "name": "unicode-script",
+  "version": "0.5.9",
+  "description": "This crate exposes the Unicode `Script` and `Script_Extension` properties from [UAX #24](http://www.unicode.org/reports/tr24/)",
+  "authors": [
+   "Manish Goregaokar"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/unicode-rs/unicode-script",
+  "homepage": "https://github.com/unicode-rs/unicode-script"
+ },
+ {
+  "name": "unicode-segmentation",
+  "version": "1.14.0",
+  "description": "This crate provides Grapheme Cluster, Word and Sentence boundaries according to Unicode Standard Annex #29 rules.",
+  "authors": [
+   "kwantam",
+   "Manish Goregaokar"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/unicode-rs/unicode-segmentation",
+  "homepage": "https://github.com/unicode-rs/unicode-segmentation"
+ },
+ {
+  "name": "unicode-vo",
+  "version": "0.1.0",
+  "description": "Unicode vertical orientation detection",
+  "authors": [
+   "Evgeniy Reizner"
+  ],
+  "license": "MIT/Apache-2.0",
+  "repository": "https://github.com/RazrFalcon/unicode-vo",
+  "homepage": ""
+ },
+ {
+  "name": "untrusted",
+  "version": "0.9.0",
+  "description": "Safe, fast, zero-panic, zero-crashing, zero-allocation parsing of untrusted inputs in Rust.",
+  "authors": [
+   "Brian Smith"
+  ],
+  "license": "ISC",
+  "repository": "https://github.com/briansmith/untrusted",
+  "homepage": ""
+ },
+ {
+  "name": "url",
+  "version": "2.5.9",
+  "description": "URL library for Rust, based on the WHATWG URL Standard",
+  "authors": [
+   "The rust-url developers"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/servo/rust-url",
+  "homepage": ""
+ },
+ {
+  "name": "usvg",
+  "version": "0.49.0",
+  "description": "An SVG simplification library.",
+  "authors": [],
+  "license": "Apache-2.0 OR MIT",
+  "repository": "https://github.com/linebender/resvg",
+  "homepage": ""
+ },
+ {
+  "name": "utf_types",
+  "version": "1.0.0",
+  "description": "Types for UTF-8 and UTF-16 code units and code unit sequences",
+  "authors": [
+   "Henri Sivonen"
+  ],
+  "license": "Apache-2.0 OR MIT",
+  "repository": "https://github.com/hsivonen/utf_types",
+  "homepage": "https://docs.rs/utf_types/"
+ },
+ {
+  "name": "utf8_iter",
+  "version": "1.1.0",
+  "description": "Iterator by char over potentially-invalid UTF-8 in &[u8]",
+  "authors": [
+   "Henri Sivonen"
+  ],
+  "license": "Apache-2.0 OR MIT",
+  "repository": "https://github.com/hsivonen/utf8_iter",
+  "homepage": "https://docs.rs/utf8_iter/"
+ },
+ {
+  "name": "vtable",
+  "version": "0.5.1",
+  "description": "Helper crate to generate ffi-friendly virtual tables",
+  "authors": [
+   "Slint Developers"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/slint-ui/slint",
+  "homepage": "https://slint.dev"
+ },
+ {
+  "name": "walkdir",
+  "version": "2.5.1",
+  "description": "Recursively walk a directory.",
+  "authors": [
+   "Andrew Gallant"
+  ],
+  "license": "Unlicense/MIT",
+  "repository": "https://github.com/BurntSushi/walkdir",
+  "homepage": ""
+ },
+ {
+  "name": "want",
+  "version": "0.3.2",
+  "description": "Detect when another Future wants a result.",
+  "authors": [
+   "Sean McArthur"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/seanmonstar/want",
+  "homepage": ""
+ },
+ {
+  "name": "webbrowser",
+  "version": "1.2.8",
+  "description": "Open URLs in web browsers available on a platform",
+  "authors": [
+   "Amod Malviya @amodm"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/amodm/webbrowser-rs",
+  "homepage": ""
+ },
+ {
+  "name": "webpki-roots",
+  "version": "1.0.12",
+  "description": "Mozilla's CA root certificates for use with webpki",
+  "authors": [],
+  "license": "CDLA-Permissive-2.0",
+  "repository": "https://github.com/rustls/webpki-roots",
+  "homepage": "https://github.com/rustls/webpki-roots"
+ },
+ {
+  "name": "weezl",
+  "version": "0.1.12",
+  "description": "Fast LZW compression and decompression.",
+  "authors": [
+   "The image-rs Developers"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/image-rs/weezl",
+  "homepage": ""
+ },
+ {
+  "name": "winapi-util",
+  "version": "0.1.11",
+  "description": "A dumping ground for high level safe wrappers over windows-sys.",
+  "authors": [
+   "Andrew Gallant"
+  ],
+  "license": "Unlicense OR MIT",
+  "repository": "https://github.com/BurntSushi/winapi-util",
+  "homepage": "https://github.com/BurntSushi/winapi-util"
+ },
+ {
+  "name": "windows",
+  "version": "0.62.2",
+  "description": "Rust for Windows",
+  "authors": [],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/microsoft/windows-rs",
+  "homepage": ""
+ },
+ {
+  "name": "windows_x86_64_msvc",
+  "version": "0.52.6",
+  "description": "Import lib for Windows",
+  "authors": [
+   "Microsoft"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/microsoft/windows-rs",
+  "homepage": ""
+ },
+ {
+  "name": "windows-collections",
+  "version": "0.3.2",
+  "description": "Windows collection types",
+  "authors": [],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/microsoft/windows-rs",
+  "homepage": ""
+ },
+ {
+  "name": "windows-core",
+  "version": "0.62.2",
+  "description": "Core type support for COM and Windows",
+  "authors": [],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/microsoft/windows-rs",
+  "homepage": ""
+ },
+ {
+  "name": "windows-future",
+  "version": "0.3.2",
+  "description": "Windows async types",
+  "authors": [],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/microsoft/windows-rs",
+  "homepage": ""
+ },
+ {
+  "name": "windows-link",
+  "version": "0.2.1",
+  "description": "Linking for Windows",
+  "authors": [],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/microsoft/windows-rs",
+  "homepage": ""
+ },
+ {
+  "name": "windows-numerics",
+  "version": "0.3.1",
+  "description": "Windows numeric types",
+  "authors": [],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/microsoft/windows-rs",
+  "homepage": ""
+ },
+ {
+  "name": "windows-result",
+  "version": "0.4.1",
+  "description": "Windows error handling",
+  "authors": [],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/microsoft/windows-rs",
+  "homepage": ""
+ },
+ {
+  "name": "windows-strings",
+  "version": "0.5.1",
+  "description": "Windows string types",
+  "authors": [],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/microsoft/windows-rs",
+  "homepage": ""
+ },
+ {
+  "name": "windows-sys",
+  "version": "0.52.0",
+  "description": "Rust for Windows",
+  "authors": [
+   "Microsoft"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/microsoft/windows-rs",
+  "homepage": ""
+ },
+ {
+  "name": "windows-sys",
+  "version": "0.61.2",
+  "description": "Rust for Windows",
+  "authors": [],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/microsoft/windows-rs",
+  "homepage": ""
+ },
+ {
+  "name": "windows-targets",
+  "version": "0.52.6",
+  "description": "Import libs for Windows",
+  "authors": [
+   "Microsoft"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/microsoft/windows-rs",
+  "homepage": ""
+ },
+ {
+  "name": "windows-threading",
+  "version": "0.2.1",
+  "description": "Windows threading",
+  "authors": [],
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/microsoft/windows-rs",
+  "homepage": ""
+ },
+ {
+  "name": "winit",
+  "version": "0.30.13",
+  "description": "Cross-platform window creation library.",
+  "authors": [
+   "The winit contributors",
+   "Pierre Krieger"
+  ],
+  "license": "Apache-2.0",
+  "repository": "https://github.com/rust-windowing/winit",
+  "homepage": ""
+ },
+ {
+  "name": "writeable",
+  "version": "0.6.4",
+  "description": "A more efficient alternative to fmt::Display",
+  "authors": [
+   "The ICU4X Project Developers"
+  ],
+  "license": "Unicode-3.0",
+  "repository": "https://github.com/unicode-org/icu4x",
+  "homepage": ""
+ },
+ {
+  "name": "xmlwriter",
+  "version": "0.1.0",
+  "description": "A simple, streaming XML writer.",
+  "authors": [
+   "Evgeniy Reizner"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/RazrFalcon/xmlwriter",
+  "homepage": ""
+ },
+ {
+  "name": "xxhash-rust",
+  "version": "0.8.21",
+  "description": "Implementation of xxhash",
+  "authors": [
+   "Douman"
+  ],
+  "license": "BSL-1.0",
+  "repository": "https://github.com/DoumanAsh/xxhash-rust",
+  "homepage": ""
+ },
+ {
+  "name": "yazi",
+  "version": "0.2.2",
+  "description": "DEFLATE/zlib compression and decompression.",
+  "authors": [
+   "Chad Brokaw"
+  ],
+  "license": "Apache-2.0 OR MIT",
+  "repository": "https://github.com/dfrg/yazi",
+  "homepage": "https://github.com/dfrg/yazi"
+ },
+ {
+  "name": "yoke",
+  "version": "0.8.4",
+  "description": "Abstraction allowing borrowed data to be carried along with the backing data it borrows from",
+  "authors": [
+   "Manish Goregaokar"
+  ],
+  "license": "Unicode-3.0",
+  "repository": "https://github.com/unicode-org/icu4x",
+  "homepage": ""
+ },
+ {
+  "name": "zeno",
+  "version": "0.3.3",
+  "description": "High performance, low level 2D path rasterization.",
+  "authors": [
+   "Chad Brokaw"
+  ],
+  "license": "Apache-2.0 OR MIT",
+  "repository": "https://github.com/dfrg/zeno",
+  "homepage": "https://github.com/dfrg/zeno"
+ },
+ {
+  "name": "zerofrom",
+  "version": "0.1.8",
+  "description": "ZeroFrom trait for constructing",
+  "authors": [
+   "The ICU4X Project Developers"
+  ],
+  "license": "Unicode-3.0",
+  "repository": "https://github.com/unicode-org/icu4x",
+  "homepage": ""
+ },
+ {
+  "name": "zeroize",
+  "version": "1.9.2",
+  "description": "Securely clear secrets from memory with a simple trait built on stable Rust primitives which guarantee memory is zeroed using an operation will not be 'optimized away' by the compiler. Uses a portable pure Rust implementation that works everywhere, even WASM, with `asm!` optimizations on select platforms",
+  "authors": [
+   "The RustCrypto Project Developers"
+  ],
+  "license": "Apache-2.0 OR MIT",
+  "repository": "https://github.com/RustCrypto/utils",
+  "homepage": ""
+ },
+ {
+  "name": "zerotrie",
+  "version": "0.2.5",
+  "description": "A data structure that efficiently maps strings to integers",
+  "authors": [
+   "The ICU4X Project Developers"
+  ],
+  "license": "Unicode-3.0",
+  "repository": "https://github.com/unicode-org/icu4x",
+  "homepage": "https://icu4x.unicode.org"
+ },
+ {
+  "name": "zerovec",
+  "version": "0.11.9",
+  "description": "Zero-copy vector backed by a byte array",
+  "authors": [
+   "The ICU4X Project Developers"
+  ],
+  "license": "Unicode-3.0",
+  "repository": "https://github.com/unicode-org/icu4x",
+  "homepage": ""
+ },
+ {
+  "name": "zmij",
+  "version": "1.0.23",
+  "description": "A double-to-string conversion algorithm based on Schubfach and xjb",
+  "authors": [
+   "David Tolnay"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/dtolnay/zmij",
+  "homepage": ""
+ },
+ {
+  "name": "zune-core",
+  "version": "0.5.4",
+  "description": "Core utilities for image processing in the zune family of crates",
+  "authors": [],
+  "license": "MIT OR Apache-2.0 OR Zlib",
+  "repository": "https://github.com/etemesi254/zune-image",
+  "homepage": ""
+ },
+ {
+  "name": "zune-jpeg",
+  "version": "0.5.15",
+  "description": "A fast, correct and safe jpeg decoder",
+  "authors": [
+   "caleb"
+  ],
+  "license": "MIT OR Apache-2.0 OR Zlib",
+  "repository": "https://github.com/etemesi254/zune-image/tree/dev/crates/zune-jpeg",
+  "homepage": ""
+ }
+]

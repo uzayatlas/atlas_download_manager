@@ -1,0 +1,47 @@
+{
+  "scenario": "norange-300k",
+  "status": "Finished",
+  "files": [
+    {
+      "name": "307200",
+      "size": 307200,
+      "sha256": "ad29af534a63a74d601c96e4b7d02a3db73da1d5e18f25609e7a987921e1776b"
+    }
+  ],
+  "source_sha256": "ad29af534a63a74d601c96e4b7d02a3db73da1d5e18f25609e7a987921e1776b",
+  "source_matched": true,
+  "id": "1",
+  "db": {
+    "item": {
+      "completeTime": "{time}",
+      "contentLength": 307200,
+      "dateAdded": "{time}",
+      "downloadPage": null,
+      "fileChecksum": null,
+      "folder": "{work}\\norange-300k",
+      "headers": {},
+      "id": 1,
+      "link": "{base}/s/norange/307200",
+      "name": "307200",
+      "password": null,
+      "preferredConnectionCount": null,
+      "serverETag": null,
+      "speedLimit": 0,
+      "startTime": "{time}",
+      "status": "Completed",
+      "type": "http",
+      "userAgent": null,
+      "username": null
+    },
+    "parts": {
+      "list": [
+        {
+          "current": 307200,
+          "from": 0,
+          "to": 307199
+        }
+      ],
+      "type": "ranges"
+    }
+  }
+}

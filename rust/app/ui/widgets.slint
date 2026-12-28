@@ -1,0 +1,383 @@
+// Pieces shared by the windows: the Kotlin themes and small widgets.
+
+import { Palette } from "std-widgets.slint";
+
+// The texts of the locale files (`myStringResource`): Rust answers `lookup` and raises `rev`
+// when the language changes, so every `T.s(key)` is read again.
+export global T {
+    in property <int> rev;
+    // The family of the `font` setting (`FontManager.currentFontFamily`); empty for the default.
+    in property <string> font;
+    // `LanguageManager.isRtl`: the windows are drawn right to left (`LayoutDirection.Rtl`),
+    // their title bars left to right (`WithTitleBarDirection`).
+    in property <bool> rtl;
+    pure callback lookup(string, int) -> string;
+    pure callback lookup-with(string, string, int) -> string;
+    public pure function s(key: string) -> string {
+        return lookup(key, rev);
+    }
+    // `asStringSourceWithARgs` with one argument: every `{{name}}` of the text is `value`.
+    public pure function f(key: string, value: string) -> string {
+        return lookup-with(key, value, rev);
+    }
+}
+
+// The colors of a theme (`MyColors`). `*-end` is the color's `darker()`, the far end of
+// its gradient (`successGradient` and the others), computed as Kotlin's `ColorUtils` does.
+export struct ThemeColors {
+    primary: color,
+    primary-variant: color,
+    secondary: color,
+    secondary-variant: color,
+    background: color,
+    on-background: color,
+    surface: color,
+    on-surface: color,
+    error: color,
+    error-end: color,
+    success: color,
+    success-end: color,
+    warning: color,
+    warning-end: color,
+    info: color,
+    info-end: color,
+    is-light: bool,
+}
+
+export global Theme {
+    // `ThemeManager.currentThemeColor`: the `theme` setting, or with "system" the
+    // `defaultDarkTheme` or `defaultLightTheme` by the system's mode (dark when unknown, as
+    // Kotlin's `osDarkModeFlow` starts). An unknown id is `DefaultTheme`, the dark one.
+    in property <string> chosen: "glass";
+    in property <string> dark-id: "dark";
+    in property <string> light-id: "light";
+    out property <string> id: chosen == "system"
+        ? (Palette.color-scheme == ColorScheme.light ? light-id : dark-id)
+        : chosen;
+    // `animatedColors` (`tween(500)`): the drawn colors go from those of the last theme to the
+    // new ones. A global has no `animate`, so the clock drives them while `fading`. Until
+    // `start-fading` a new theme shows at once: a window opens in its colors.
+    property <string> kept-id;
+    property <bool> animated;
+    property <ThemeColors> colors: palette(animated ? kept-id : id);
+    property <ThemeColors> from;
+    property <duration> since;
+    out property <bool> fading;
+    property <float> progress: fading ? min(1, (animation-tick() - since) / 500ms) : 1;
+    property <float> part: ease(progress);
+    property <bool> done: progress >= 1;
+    public function start-fading() {
+        kept-id = id;
+        animated = true;
+    }
+    changed id => {
+        if (animated) {
+            from = {
+                primary: primary, primary-variant: primary-variant, secondary: secondary,
+                secondary-variant: secondary-variant, background: background,
+                on-background: on-background, surface: surface, on-surface: on-surface,
+                error: error, error-end: error-end, success: success, success-end: success-end,
+                warning: warning, warning-end: warning-end, info: info, info-end: info-end,
+                is-light: is-light,
+            };
+            since = animation-tick();
+            kept-id = id;
+            fading = true;
+        }
+    }
+    changed done => {
+        if (done) {
+            fading = false;
+        }
+    }
+    // `FastOutSlowInEasing`, `cubic-bezier(0.4, 0, 0.2, 1)`: `near` finds the curve's place at a
+    // time in Newton steps.
+    pure function near(s: float, time: float) -> float {
+        return s - (((1.6 * s - 1.8) * s + 1.2) * s - time) / ((4.8 * s - 3.6) * s + 1.2);
+    }
+    pure function ease(time: float) -> float {
+        return time >= 1 ? 1 : curve(near(near(near(near(time, time), time), time), time));
+    }
+    pure function curve(s: float) -> float {
+        return s * s * (3 - 2 * s);
+    }
+    pure function drawn(last: color, new: color) -> color {
+        return fading ? new.mix(last, part) : new;
+    }
+    out property <color> primary: drawn(from.primary, colors.primary);
+    out property <color> primary-variant: drawn(from.primary-variant, colors.primary-variant);
+    out property <color> secondary: drawn(from.secondary, colors.secondary);
+    out property <color> secondary-variant: drawn(from.secondary-variant, colors.secondary-variant);
+    out property <color> background: drawn(from.background, colors.background);
+    out property <color> on-background: drawn(from.on-background, colors.on-background);
+    out property <color> surface: drawn(from.surface, colors.surface);
+    out property <color> on-surface: drawn(from.on-surface, colors.on-surface);
+    out property <color> error: drawn(from.error, colors.error);
+    out property <color> error-end: drawn(from.error-end, colors.error-end);
+    out property <color> success: drawn(from.success, colors.success);
+    out property <color> success-end: drawn(from.success-end, colors.success-end);
+    out property <color> warning: drawn(from.warning, colors.warning);
+    out property <color> warning-end: drawn(from.warning-end, colors.warning-end);
+    out property <color> info: drawn(from.info, colors.info);
+    out property <color> info-end: drawn(from.info-end, colors.info-end);
+    out property <bool> is-light: colors.is-light;
+    // The black and blue glass theme. `blur`: Windows draws what is behind the window blurred
+    // under it (Rust, `backdrop`), so its background lets it through; costs the app no memory.
+    in property <bool> blur;
+    out property <bool> glass: id == "glass";
+    out property <brush> window: glass
+        ? @linear-gradient(155deg, #0E2A52.with-alpha(blur ? 0.70 : 1) 0%, #07101F.with-alpha(blur ? 0.80 : 1) 38%, #030407.with-alpha(blur ? 0.86 : 1) 100%)
+        : background;
+    // A bubble: lit from above, with a bright rim.
+    out property <brush> bubble: @linear-gradient(180deg, on-background.with-alpha(is-light ? 0.04 : 0.13) 0%, on-background.with-alpha(is-light ? 0.07 : 0.05) 100%);
+    out property <brush> bubble-hover: @linear-gradient(180deg, on-background.with-alpha(is-light ? 0.08 : 0.22) 0%, on-background.with-alpha(is-light ? 0.12 : 0.10) 100%);
+    out property <brush> accent: @linear-gradient(180deg, primary.brighter(0.25) 0%, primary 100%);
+    out property <brush> accent-hover: @linear-gradient(180deg, primary.brighter(0.45) 0%, primary.brighter(0.15) 100%);
+    // The chosen line of a side list.
+    out property <brush> chosen-row: @linear-gradient(180deg, primary.with-alpha(0.55) 0%, primary.with-alpha(0.32) 100%);
+    out property <color> rim: on-background.with-alpha(is-light ? 0.12 : 0.16);
+    out property <length> radius: 10px;
+    out property <length> card: 14px;
+    // Borders and dim text: `onBackground` and `primary` with Compose's alphas.
+    out property <color> border: on-background.with-alpha(20 / 255);
+    out property <color> panel: on-background.with-alpha(8 / 255);
+    out property <color> header: on-background.with-alpha(13 / 255);
+    out property <color> dim: on-background.with-alpha(128 / 255);
+    out property <color> hover: on-background.with-alpha(15 / 255);
+    out property <color> selected: primary.with-alpha(51 / 255);
+
+    // `DefaultThemes`
+    pure function palette(id: string) -> ThemeColors {
+        if (id == "glass") {
+            return {
+                primary: #0A84FF, primary-variant: #409CFF, secondary: #5AC8FA, secondary-variant: #8BD8FF,
+                background: #05070C, on-background: #EAF1FB, surface: #111824, on-surface: #EAF1FB,
+                error: #FF453A, error-end: #E0261B, success: #30D158, success-end: #22A745,
+                warning: #FFB340, warning-end: #FF9F0A, info: #64D2FF, info-end: #2FB4EE,
+                is-light: false,
+            };
+        }
+        if (id == "light") {
+            return {
+                primary: #4791BF, primary-variant: #3576A1, secondary: #B85DFF, secondary-variant: #9700FF,
+                background: #FFFFFF, on-background: #232323, surface: #F2F2F2, on-surface: #232323,
+                error: #EA4C3C, error-end: #DB2917, success: #45B36B, success-end: #368E54,
+                warning: #F6C244, warning-end: #F3B213, info: #40A9F3, info-end: #1093EF,
+                is-light: true,
+            };
+        }
+        if (id == "obsidian") {
+            return {
+                primary: #4791BF, primary-variant: #4791BF, secondary: #B85DFF, secondary-variant: #B85DFF,
+                background: #16161E, on-background: #BBBBBB, surface: #22222A, on-surface: #BBBBBB,
+                error: #FF5757, error-end: #FF2324, success: #69BA5A, success-end: #509E42,
+                warning: #FFBE56, warning-end: #FEAA22, info: #2F77D4, info-end: #235FAC,
+                is-light: false,
+            };
+        }
+        if (id == "deep_ocean") {
+            return {
+                primary: #4791BF, primary-variant: #60A6D9, secondary: #B85DFF, secondary-variant: #D1A6FF,
+                background: #17212B, on-background: #E5EAF2, surface: #242F3D, on-surface: #E5EAF2,
+                error: #EA4C3C, error-end: #DB2917, success: #45B36B, success-end: #368E54,
+                warning: #F6C244, warning-end: #F3B213, info: #40A9F3, info-end: #1093EF,
+                is-light: false,
+            };
+        }
+        if (id == "twilight") {
+            return {
+                primary: #4791BF, primary-variant: #4791BF, secondary: #B85DFF, secondary-variant: #B85DFF,
+                background: #13111C, on-background: #E5DEFF, surface: #1E1B29, on-surface: #D4CBE5,
+                error: #FF5E7E, error-end: #FE2A55, success: #00D289, success-end: #009F67,
+                warning: #FFB74D, warning-end: #FEA21A, info: #29B6F6, info-end: #099EE2,
+                is-light: false,
+            };
+        }
+        if (id == "black") {
+            return {
+                primary: #4791BF, primary-variant: #60A6D9, secondary: #B85DFF, secondary-variant: #D1A6FF,
+                background: #000000, on-background: #EFEFEF, surface: #1A1F26, on-surface: #EFEFEF,
+                error: #EA4C3C, error-end: #DB2917, success: #45B36B, success-end: #368E54,
+                warning: #F6C244, warning-end: #F3B213, info: #40A9F3, info-end: #1093EF,
+                is-light: false,
+            };
+        }
+        if (id == "light_gray") {
+            return {
+                primary: #4791BF, primary-variant: #60A6D9, secondary: #B85DFF, secondary-variant: #D1A6FF,
+                background: #F0F0F0, on-background: #232323, surface: #E0E0E0, on-surface: #232323,
+                error: #EA4C3C, error-end: #DB2917, success: #45B36B, success-end: #368E54,
+                warning: #F6C244, warning-end: #F3B213, info: #40A9F3, info-end: #1093EF,
+                is-light: true,
+            };
+        }
+        return {
+            primary: #4791BF, primary-variant: #60A6D9, secondary: #B85DFF, secondary-variant: #D1A6FF,
+            background: #1E1F22, on-background: #D6D6D6, surface: #2A2B2F, on-surface: #E0E0E0,
+            error: #EA4C3C, error-end: #DB2917, success: #45B36B, success-end: #368E54,
+            warning: #F6C244, warning-end: #F3B213, info: #40A9F3, info-end: #1093EF,
+            is-light: false,
+        };
+    }
+    out property <length> font-size: 13px;
+    out property <length> small: 11px;
+    out property <length> tiny: 9px;
+    // `desktopTextSizes`: `base` 12 sp and `xs` 8 sp, as Compose draws them (menus, the title).
+    out property <length> base: 12px;
+    out property <length> xs: 8px;
+}
+
+export component Icon inherits Image {
+    in property <color> tint: Theme.on-background;
+    colorize: tint;
+    width: 16px;
+    height: 16px;
+}
+
+// `SystemButton` of `WindowsSystemButtons`: 20 px, an 8 px icon, 20 px; the icon at half alpha
+// while the window is not focused and not hovered; the close button red with `onError` under
+// the pointer. `show-tip` asks for the tooltip after 500 ms of hover (x: the button's center),
+// and with an empty text when the pointer leaves.
+export component WindowButton inherits Rectangle {
+    in property <image> icon;
+    in property <bool> danger;
+    in property <bool> active: true;
+    in property <string> tip;
+    callback clicked();
+    callback show-tip(length, string);
+    property <bool> tip-shown;
+    width: 48px;
+    min-height: 32px;
+    Rectangle {
+        width: 24px;
+        height: 24px;
+        border-radius: 12px;
+        background: area.has-hover ? (root.danger ? #FF453A : Theme.primary) : Theme.on-background.with-alpha(0.08);
+        animate background { duration: 150ms; }
+    }
+    Icon {
+        source: root.icon;
+        width: 8px;
+        height: 8px;
+        tint: (area.has-hover ? white : Theme.on-background)
+            .with-alpha(root.active || area.has-hover ? 1 : 0.5);
+    }
+    area := TouchArea {
+        clicked => { root.clicked(); }
+        changed has-hover => {
+            if (!self.has-hover) {
+                root.tip-shown = false;
+                root.show-tip(0, "");
+            }
+        }
+    }
+    Timer {
+        interval: 500ms;
+        running: area.has-hover && root.tip != "" && !root.tip-shown;
+        triggered => {
+            root.tip-shown = true;
+            root.show-tip(root.absolute-position.x + root.width / 2, root.tip);
+        }
+    }
+}
+
+// `MultiplatformVerticalScrollbar` (`myPlatformScrollbarStyle`): 6 px wide, the thumb at least
+// 16 px high, 10 % of the text color, 30 % under the pointer. Bind `offset` to the
+// `content-y` of the Flickable. In a Flickable that is a layout's cell the bar is a child of
+// it, at `y: -content-y`; such a Flickable needs `mouse-drag-pan-enabled: false`.
+export component ScrollBar inherits TouchArea {
+    in-out property <length> offset;
+    // The heights of the content and of the part shown.
+    in property <length> total;
+    in property <length> shown;
+    property <length> overflow: root.total - root.shown;
+    property <length> thumb-height: min(root.height, max(16px, root.height * (root.shown / max(1px, root.total))));
+    property <length> travel: max(1px, root.height - root.thumb-height);
+    property <length> grab;
+    function to(y: length) {
+        root.offset = -root.overflow * max(0, min(1, (y - root.grab) / root.travel));
+    }
+    width: 6px;
+    visible: root.overflow > 0;
+    pointer-event(e) => {
+        if (e.button == PointerEventButton.left && e.kind == PointerEventKind.down) {
+            // Beside the thumb: its middle comes to the pointer.
+            root.grab = root.mouse-y >= thumb.y && root.mouse-y <= thumb.y + thumb.height
+                ? root.mouse-y - thumb.y : root.thumb-height / 2;
+            root.to(root.mouse-y);
+        }
+    }
+    moved => { root.to(root.mouse-y); }
+    thumb := Rectangle {
+        y: root.travel * max(0, min(1, -root.offset / max(1px, root.overflow)));
+        height: root.thumb-height;
+        border-radius: 3px;
+        background: Theme.on-background.with-alpha(root.has-hover || root.pressed ? 0.3 : 0.1);
+        animate background { duration: 300ms; }
+    }
+}
+
+// `CheckBox`: corners at 25 %, a border of the content color at 25 %, and when checked the
+// primary gradient with the check mark filling the box.
+export component CheckBox inherits Rectangle {
+    in-out property <bool> checked;
+    in property <bool> enabled: true;
+    in property <color> content: Theme.on-background;
+    callback toggled();
+    width: 12px;
+    height: 12px;
+    border-radius: self.width / 4;
+    clip: true;
+    opacity: root.enabled ? 1 : 0.5;
+    Rectangle {
+        border-radius: parent.border-radius;
+        border-width: 1px;
+        border-color: root.content.with-alpha(0.25);
+    }
+    Rectangle {
+        opacity: root.checked ? 1 : 0;
+        animate opacity { duration: 220ms; }
+        background: @linear-gradient(135deg, Theme.primary 0%, Theme.secondary 100%);
+        Icon {
+            source: @image-url("icons/Check.svg");
+            width: root.width;
+            height: root.height;
+            tint: white;
+        }
+    }
+    TouchArea {
+        enabled: root.enabled;
+        clicked => {
+            root.checked = !root.checked;
+            root.toggled();
+        }
+    }
+}
+
+// `Switch`: 42 x 24, round, the primary gradient when on (gray when off), padded 4 px, the
+// knob white (half alpha when off) sliding from one end to the other.
+export component Switch inherits Rectangle {
+    in-out property <bool> checked;
+    in property <bool> enabled: true;
+    callback toggled();
+    width: 42px;
+    height: 24px;
+    border-radius: self.height / 2;
+    opacity: root.enabled ? 1 : 0.5;
+    background: root.checked ? @linear-gradient(90deg, Theme.primary 0%, Theme.secondary 100%) : #888888;
+    Rectangle {
+        x: root.checked != T.rtl ? root.width - 4px - self.width : 4px;
+        animate x { duration: 150ms; }
+        width: root.height - 8px;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: root.checked ? white : white.with-alpha(0.5);
+    }
+    TouchArea {
+        enabled: root.enabled;
+        clicked => {
+            root.checked = !root.checked;
+            root.toggled();
+        }
+    }
+}

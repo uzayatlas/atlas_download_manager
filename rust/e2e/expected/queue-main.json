@@ -1,0 +1,52 @@
+{
+  "scenario": "queue-main",
+  "status": "Finished,Finished,Finished",
+  "files": [
+    {
+      "name": "a.bin",
+      "size": 3000000,
+      "sha256": "d703ba07dd1d22e747738dec11c6a11886e1526b636095ade40f13cc5690fb96"
+    },
+    {
+      "name": "b.bin",
+      "size": 3000000,
+      "sha256": "d703ba07dd1d22e747738dec11c6a11886e1526b636095ade40f13cc5690fb96"
+    },
+    {
+      "name": "c.bin",
+      "size": 3000000,
+      "sha256": "d703ba07dd1d22e747738dec11c6a11886e1526b636095ade40f13cc5690fb96"
+    }
+  ],
+  "source_sha256": null,
+  "source_matched": null,
+  "id": "14,15,16",
+  "db": null,
+  "after_restart": null,
+  "max_active": 2,
+  "queues": {
+    "0.json": {
+      "id": 0,
+      "maxConcurrent": 2,
+      "name": "Main",
+      "queueItems": [],
+      "scheduledTimes": {
+        "daysOfWeek": [
+          "MONDAY",
+          "TUESDAY",
+          "WEDNESDAY",
+          "THURSDAY",
+          "FRIDAY",
+          "SATURDAY",
+          "SUNDAY"
+        ],
+        "enabledEndTime": false,
+        "enabledStartTime": false,
+        "endTime": "07:30",
+        "startTime": "02:30"
+      },
+      "stopQueueOnEmpty": false
+    }
+  },
+  "added_downloads": 3
+}

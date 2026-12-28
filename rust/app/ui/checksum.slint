@@ -1,0 +1,490 @@
+// `FileChecksumWindow` and `FileChecksumPage`: 900 x 400. The table of the downloads (name,
+// status, algorithm, calculated and saved checksum), then the footer with the default
+// algorithm, Başlat and Kapat. A right click on a checksum opens Kopyala (and Düzenle for the
+// saved one: `ChecksumEditDropDown`).
+
+import { Theme, Icon, CheckBox, T } from "widgets.slint";
+import { DialogTitleBar, ActionButton } from "add.slint";
+import { HelpMark, Spinner, SmallField } from "extra.slint";
+import { MenuBox, MenuEntry } from "main.slint";
+import { Columns, Table, Cell, TextCell, ColumnsMenu } from "table.slint";
+
+export struct ChecksumRow {
+    id: int,
+    name: string,
+    // `ChecksumStatus`: 0 waiting, 1 checking, 2 error, 3 done, 4 matches, 5 not matches.
+    kind: int,
+    // The error text (`Error`), else empty.
+    error-text: string,
+    percent: float,
+    algorithm: string,
+    // `calculatedChecksum`, empty while none.
+    calculated: string,
+    // `savedChecksum`, empty while none.
+    saved: string,
+    has-saved: bool,
+}
+
+// `SimpleText`: one line, elided.
+component CellText inherits Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+    vertical-alignment: center;
+    overflow: elide;
+    color: Theme.on-background;
+    font-size: Theme.base;
+}
+
+// `IconWithText`: a 16 px icon, 2 px, the text, in one color.
+component IconWithText inherits HorizontalLayout {
+    in property <image> icon;
+    in property <string> text;
+    in property <color> color;
+    spacing: 2px;
+    Icon { layout-order: T.rtl ? -10000 : 0;
+        cross-axis-self-alignment: center;
+        source: root.icon;
+        width: 16px;
+        height: 16px;
+        tint: root.color;
+    }
+    CellText { layout-order: T.rtl ? -20000 : 0;
+        horizontal-stretch: 1;
+        text: root.text;
+        color: root.color;
+    }
+}
+
+export component ChecksumWindow inherits Window {
+    default-font-family: T.font;
+    title: T.s("file_checksum_page");
+    icon: @image-url("icons/AppIcon.svg");
+    no-frame: true;
+    background: Theme.window;
+    default-font-size: Theme.base;
+    min-width: 500px;
+    min-height: 250px;
+    preferred-width: 900px;
+    preferred-height: 400px;
+
+    in property <[ChecksumRow]> rows;
+    in property <string> default-algorithm;
+    in property <bool> checking;
+    in property <[string]> algorithms: ["MD5", "SHA-1", "SHA-256", "SHA-512"];
+
+    callback start-check();
+    callback dismiss();
+    callback pick-default(int);
+    callback copy(string);
+    // The saved checksum of a row: on (else none), the algorithm and the value.
+    callback save-checksum(int, bool, string, string);
+    callback drag();
+    callback minimize();
+    callback maximize();
+
+    // The context menu: 0 none, 1 the calculated checksum, 2 the saved checksum.
+    property <int> menu-kind;
+    property <int> menu-row;
+    property <length> menu-x;
+    property <length> menu-y;
+    // The edit drop down of the saved checksum (-1: closed).
+    property <int> edit-row: -1;
+    property <bool> edit-on;
+    property <string> edit-algorithm;
+    property <string> edit-value;
+    property <length> edit-x;
+    property <length> edit-y;
+    // The open list: 0 none, 1 the default algorithm, 2 the edit drop down's algorithm.
+    property <int> list-open;
+    property <length> pop-x;
+    property <length> pop-y;
+    property <length> pop-w;
+    property <bool> help-open;
+    property <length> help-x;
+    property <length> help-y;
+
+    // `rememberDotLoading`: one to three dots over 2.5 s.
+    property <int> dots: min(3, floor(1 + 3 * mod(animation-tick() / 2500ms, 1)));
+    // `ShimmerEffect`: the gradient's end runs from 0 to 1000 px in 3 s.
+    property <length> shimmer: mod(animation-tick() / 3000ms, 1) * 1000px;
+
+    VerticalLayout {
+        DialogTitleBar {
+            title: root.title;
+            drag => { root.drag(); }
+            minimize => { root.minimize(); }
+            maximize => { root.maximize(); }
+            close => { root.dismiss(); }
+        }
+        table := Table {
+            vertical-stretch: 1;
+            header-height: 32px;
+            header-gap: 2px;
+            rows-height: root.rows.length * 32px;
+            checkable: false;
+            styled: true;
+            // The cells by their place in `CHECKSUMS` (`src/table.rs`).
+            VerticalLayout {
+                x: 0;
+                y: 0;
+                width: table.row-width;
+                alignment: start;
+                for row[i] in root.rows: Rectangle {
+                    height: 32px;
+                    background: hover.has-hover || calculated-area.has-hover || saved-area.has-hover ? Theme.hover : transparent;
+                    hover := TouchArea { }
+                    TextCell { at: Columns.cells[0]; row-width: table.row-width; text: row.name; }
+                    Cell {
+                        at: Columns.cells[1];
+                        row-width: table.row-width;
+                        clip: true;
+                        HorizontalLayout {
+                            padding-left: 4px;
+                            padding-right: 4px;
+                            if row.kind == 0: CellText {
+                                text: T.s("waiting") + " " + (root.dots == 1 ? "." : root.dots == 2 ? ".." : "...");
+                            }
+                            // `ProgressStatus`: 5 px, the primary gradient over the surface.
+                            if row.kind == 1: Rectangle {
+                                cross-axis-self-alignment: center;
+                                height: 5px;
+                                border-radius: 2.5px;
+                                clip: true;
+                                background: Theme.surface;
+                                Rectangle {
+                                    x: T.rtl ? parent.width - self.width : 0;
+                                    width: parent.width * max(0, min(1, row.percent));
+                                    animate width { duration: 100ms; }
+                                    background: @linear-gradient(90deg, Theme.primary 0%, Theme.secondary 100%);
+                                }
+                            }
+                            if row.kind == 2: IconWithText {
+                                cross-axis-self-alignment: center;
+                                icon: @image-url("icons/Info.svg");
+                                text: row.error-text;
+                                color: Theme.error;
+                            }
+                            if row.kind == 3: IconWithText {
+                                cross-axis-self-alignment: center;
+                                icon: @image-url("icons/Check.svg");
+                                text: T.s("done");
+                                color: Theme.info;
+                            }
+                            if row.kind == 4: IconWithText {
+                                cross-axis-self-alignment: center;
+                                icon: @image-url("icons/Check.svg");
+                                text: T.s("matches");
+                                color: Theme.success;
+                            }
+                            if row.kind == 5: IconWithText {
+                                cross-axis-self-alignment: center;
+                                icon: @image-url("icons/Info.svg");
+                                text: T.s("not_matches");
+                                color: Theme.warning;
+                            }
+                        }
+                    }
+                    TextCell { at: Columns.cells[2]; row-width: table.row-width; text: row.algorithm; }
+                    Cell {
+                        at: Columns.cells[3];
+                        row-width: table.row-width;
+                        calculated-area := TouchArea {
+                            pointer-event(e) => {
+                                if e.kind == PointerEventKind.down && e.button == PointerEventButton.right && row.calculated != "" {
+                                    root.menu-kind = 1;
+                                    root.menu-row = i;
+                                    root.menu-x = self.absolute-position.x + self.mouse-x;
+                                    root.menu-y = self.absolute-position.y + self.mouse-y;
+                                }
+                            }
+                        }
+                        HorizontalLayout {
+                            padding-left: 4px;
+                            padding-right: 4px;
+                            if row.calculated != "": CellText { text: row.calculated; }
+                            if row.calculated == "" && row.kind == 1: Rectangle {
+                                cross-axis-self-alignment: center;
+                                height: 12px;
+                                border-radius: Theme.radius;
+                                clip: true;
+                                background: Theme.on-background.with-alpha(0.1);
+                                Rectangle {
+                                    x: T.rtl ? parent.width - self.width : 0;
+                                    width: root.shimmer;
+                                    background: @linear-gradient(90deg, Theme.on-background.with-alpha(0.1) 0%, Theme.on-background.with-alpha(0.4) 50%, Theme.on-background.with-alpha(0.1) 100%);
+                                }
+                            }
+                            if row.calculated == "" && row.kind == 2: CellText { text: "!"; }
+                        }
+                    }
+                    Cell {
+                        at: Columns.cells[4];
+                        row-width: table.row-width;
+                        saved-area := TouchArea {
+                            pointer-event(e) => {
+                                if e.kind == PointerEventKind.down && e.button == PointerEventButton.right {
+                                    root.menu-kind = 2;
+                                    root.menu-row = i;
+                                    root.menu-x = self.absolute-position.x + self.mouse-x;
+                                    root.menu-y = self.absolute-position.y + self.mouse-y;
+                                    root.edit-x = self.absolute-position.x + self.width;
+                                    root.edit-y = self.absolute-position.y + self.height;
+                                }
+                            }
+                        }
+                        HorizontalLayout {
+                            padding-left: 4px;
+                            padding-right: 4px;
+                            CellText { text: row.saved; }
+                        }
+                    }
+                }
+            }
+        }
+        // `Actions`
+        Rectangle { height: 1px; background: Theme.on-background.with-alpha(0.15); }
+        Rectangle {
+            background: Theme.surface.with-alpha(0.5);
+            HorizontalLayout {
+                padding: 16px;
+                HorizontalLayout { layout-order: T.rtl ? -10000 : 0;
+                    horizontal-stretch: 0;
+                    alignment: T.rtl ? LayoutAlignment.end : LayoutAlignment.start;
+                    spacing: 8px;
+                    Text { layout-order: T.rtl ? -10000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                        horizontal-stretch: 0;
+                        text: T.s("file_checksum_page_file_checksum_default_algorithm");
+                        vertical-alignment: center;
+                        color: Theme.on-background;
+                        font-size: Theme.base;
+                    }
+                    help := HelpMark { layout-order: T.rtl ? -20000 : 0;
+                        cross-axis-self-alignment: center;
+                        open: root.help-open;
+                        clicked => {
+                            root.help-open = !root.help-open;
+                            root.help-x = self.absolute-position.x;
+                            root.help-y = self.absolute-position.y;
+                        }
+                    }
+                    Spinner { layout-order: T.rtl ? -30000 : 0;
+                        cross-axis-self-alignment: center;
+                        width: self.preferred-width;
+                        text: root.default-algorithm;
+                        enabled: !root.checking;
+                        clicked(x, y, w) => {
+                            root.list-open = 1;
+                            root.pop-x = x;
+                            root.pop-y = y;
+                            root.pop-w = w;
+                        }
+                    }
+                }
+                Rectangle { layout-order: T.rtl ? -20000 : 0; horizontal-stretch: 1; }
+                HorizontalLayout { layout-order: T.rtl ? -30000 : 0;
+                    spacing: 8px;
+                    ActionButton { layout-order: T.rtl ? -10000 : 0;
+                        text: T.s("start");
+                        enabled: !root.checking;
+                        clicked => { root.start-check(); }
+                    }
+                    ActionButton { layout-order: T.rtl ? -20000 : 0;
+                        text: T.s("window_close");
+                        clicked => { root.dismiss(); }
+                    }
+                }
+            }
+        }
+    }
+
+    // `Help`: its text above the mark.
+    if root.help-open: Rectangle {
+        TouchArea { clicked => { root.help-open = false; } }
+        Rectangle {
+            x: min(root.help-x, root.width - self.width - 4px);
+            y: root.help-y - self.height - 4px;
+            width: 240px;
+            height: help-text.preferred-height + 16px;
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: Theme.on-background.with-alpha(0.1);
+            background: Theme.surface;
+            drop-shadow-blur: 16px;
+            drop-shadow-color: #00000080;
+            help-text := Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                x: T.rtl ? parent.width - self.width - 8px : 8px;
+                width: parent.width - 16px;
+                text: T.s("file_checksum_page_file_checksum_default_algorithm_help");
+                wrap: word-wrap;
+                color: Theme.on-surface;
+                font-size: Theme.base;
+            }
+        }
+    }
+
+    // `WithContextMenu`: at the pointer, below and after it.
+    if root.menu-kind != 0: Rectangle {
+        property <ChecksumRow> picked: root.rows[root.menu-row];
+        property <[MenuEntry]> entries: root.menu-kind == 1
+            ? [{ id: "copy", title: T.s("copy"), icon: @image-url("icons/Copy.svg"), has-icon: true, tint: true, enabled: true }]
+            : picked.has-saved
+                ? [
+                    { id: "copy", title: T.s("copy"), icon: @image-url("icons/Copy.svg"), has-icon: true, tint: true, enabled: true },
+                    { id: "edit", title: T.s("edit"), icon: @image-url("icons/Edit.svg"), has-icon: true, tint: true, enabled: true },
+                ]
+                : [{ id: "edit", title: T.s("edit"), icon: @image-url("icons/Edit.svg"), has-icon: true, tint: true, enabled: true }];
+        TouchArea {
+            pointer-event(e) => {
+                if e.kind == PointerEventKind.down {
+                    root.menu-kind = 0;
+                }
+            }
+        }
+        menu := MenuBox {
+            x: min(root.menu-x, root.width - self.width - 4px);
+            y: min(root.menu-y, root.height - self.height - 4px);
+            radius: Theme.radius;
+            entries: parent.entries;
+            activated(e) => {
+                if e.id == "copy" {
+                    root.copy(root.menu-kind == 1 ? picked.calculated : picked.saved);
+                } else if e.id == "edit" {
+                    root.edit-row = root.menu-row;
+                    root.edit-on = true;
+                    root.edit-algorithm = picked.algorithm;
+                    root.edit-value = picked.saved;
+                }
+                root.menu-kind = 0;
+            }
+        }
+    }
+
+    // `ChecksumEditDropDown`: 350 px under the cell, `FileChecksumConfigurable` and Güncelle.
+    if root.edit-row >= 0: Rectangle {
+        TouchArea { clicked => { root.edit-row = -1; root.list-open = 0; } }
+        Rectangle {
+            x: max(4px, min(root.edit-x, root.width - self.width - 4px));
+            y: min(root.edit-y, root.height - self.height - 4px);
+            width: 350px;
+            height: edit-column.preferred-height;
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: Theme.surface;
+            background: @linear-gradient(180deg, Theme.surface.brighter(0.1) 0%, Theme.surface 100%);
+            drop-shadow-blur: 24px;
+            drop-shadow-color: #00000080;
+            TouchArea { }
+            edit-column := VerticalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                padding-top: 12px;
+                padding-bottom: 12px;
+                spacing: 8px;
+                HorizontalLayout {
+                    spacing: 4px;
+                    Text { layout-order: T.rtl ? -10000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                        text: T.s("download_item_settings_file_checksum");
+                        font-weight: 700;
+                        vertical-alignment: center;
+                        color: Theme.on-background;
+                        font-size: Theme.base;
+                    }
+                    HelpMark { layout-order: T.rtl ? -20000 : 0;
+                        cross-axis-self-alignment: center;
+                        open: root.help-open;
+                        clicked => {
+                            root.help-open = !root.help-open;
+                            root.help-x = self.absolute-position.x;
+                            root.help-y = self.absolute-position.y;
+                        }
+                    }
+                    Rectangle { layout-order: T.rtl ? -30000 : 0; horizontal-stretch: 1; }
+                    CheckBox { layout-order: T.rtl ? -40000 : 0;
+                        cross-axis-self-alignment: center;
+                        width: 18px;
+                        height: 18px;
+                        checked: root.edit-on;
+                        toggled => { root.edit-on = self.checked; }
+                    }
+                }
+                if root.edit-on: HorizontalLayout {
+                    spacing: 4px;
+                    Spinner { layout-order: T.rtl ? -10000 : 0;
+                        width: self.preferred-width;
+                        text: root.edit-algorithm;
+                        clicked(x, y, w) => {
+                            root.list-open = 2;
+                            root.pop-x = x;
+                            root.pop-y = y;
+                            root.pop-w = w;
+                        }
+                    }
+                    Text { layout-order: T.rtl ? -20000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                        text: ":";
+                        vertical-alignment: center;
+                        color: Theme.on-background;
+                        font-size: Theme.base;
+                    }
+                    SmallField { layout-order: T.rtl ? -30000 : 0;
+                        horizontal-stretch: 1;
+                        radius: 0px;
+                        text <=> root.edit-value;
+                        placeholder: T.s("download_item_settings_file_checksum");
+                    }
+                }
+                HorizontalLayout {
+                    alignment: T.rtl ? LayoutAlignment.start : LayoutAlignment.end;
+                    ActionButton {
+                        text: T.s("update");
+                        clicked => {
+                            root.save-checksum(root.rows[root.edit-row].id, root.edit-on, root.edit-algorithm, root.edit-value);
+                            root.edit-row = -1;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if root.list-open != 0: Rectangle {
+        TouchArea { clicked => { root.list-open = 0; } }
+        Rectangle {
+            x: root.pop-x;
+            y: root.list-open == 1 ? root.pop-y - self.pop-h - 30px : root.pop-y + 2px;
+            property <length> pop-h: root.algorithms.length * 24px + 2px;
+            width: max(root.pop-w, 90px);
+            height: self.pop-h;
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: Theme.on-background.with-alpha(0.1);
+            background: Theme.surface;
+            drop-shadow-blur: 16px;
+            drop-shadow-color: #00000080;
+            clip: true;
+            VerticalLayout {
+                padding: 1px;
+                for item[i] in root.algorithms: Rectangle {
+                    height: 24px;
+                    background: pick.has-hover ? Theme.hover : transparent;
+                    pick := TouchArea {
+                        clicked => {
+                            if root.list-open == 1 {
+                                root.pick-default(i);
+                            } else {
+                                root.edit-algorithm = item;
+                            }
+                            root.list-open = 0;
+                        }
+                    }
+                    Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                        x: T.rtl ? parent.width - self.width - 4px : 4px;
+                        text: item;
+                        vertical-alignment: center;
+                        color: Theme.on-surface;
+                        font-size: Theme.base;
+                    }
+                }
+            }
+        }
+    }
+
+    if Columns.menu-open: ColumnsMenu { width: 100%; height: 100%; }
+}

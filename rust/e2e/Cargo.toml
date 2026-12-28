@@ -1,0 +1,27 @@
+[package]
+name = "atlas-e2e"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "GPL-3.0-or-later"
+description = "Black-box download scenarios for Atlas Download Manager (ADR-013): a test HTTP server and a runner that drives an app through the scenarios"
+
+[lib]
+name = "atlas_e2e"
+path = "src/lib.rs"
+
+[[bin]]
+name = "atlas-e2e"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+axum = "0.8"
+bytes = "1"
+futures-util = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tokio = { version = "1", features = ["macros", "net", "process", "rt-multi-thread", "sync", "time"] }
+
+[workspace]

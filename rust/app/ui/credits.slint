@@ -1,0 +1,418 @@
+// The credit windows the about window opens: `TranslatorsWindow` (650 x 500, the languages and
+// their translators, then the contribution notice) and `ShowOpenSourceLibraries` (650 x 400,
+// the libraries; a click shows `LibraryDialog`).
+
+import { Theme, Icon, T } from "widgets.slint";
+import { DialogTitleBar, ActionButton } from "add.slint";
+import { Columns, Table, Cell, TextCell, ColumnsMenu } from "table.slint";
+
+export struct Translator {
+    name: string,
+    link: string,
+}
+
+export struct LanguageLine {
+    native-name: string,
+    english-name: string,
+    locale: string,
+    translators: [Translator],
+}
+
+export struct LibraryLine {
+    name: string,
+    version: string,
+    id: string,
+    authors: string,
+    license: string,
+}
+
+export struct LinkPart {
+    name: string,
+    link: string,
+}
+
+// `MaybeLinkText`: the info color with a link, underlined under the pointer.
+component LinkLabel inherits Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+    in property <string> link;
+    callback open(string);
+    font-size: Theme.base;
+    color: root.link != "" ? Theme.info : Theme.on-background;
+    overflow: elide;
+    Rectangle {
+        y: parent.height - 2px;
+        height: 1px;
+        background: area.has-hover && root.link != "" ? Theme.info : transparent;
+    }
+    area := TouchArea {
+        enabled: root.link != "";
+        mouse-cursor: root.link != "" ? pointer : default;
+        clicked => { root.open(root.link); }
+    }
+}
+
+export component TranslatorsWindow inherits Window {
+    default-font-family: T.font;
+    no-frame: true;
+    icon: @image-url("icons/AppIcon.svg");
+    title: T.s("meet_the_translators");
+    background: Theme.window;
+    default-font-size: Theme.base;
+    preferred-width: 650px;
+    preferred-height: 500px;
+    min-width: 400px;
+    min-height: 300px;
+
+    in property <[LanguageLine]> languages;
+
+    callback drag();
+    callback minimize();
+    callback maximize();
+    callback dismiss();
+    callback open-link(string);
+
+    FocusScope {
+        key-pressed(e) => {
+            if e.text == Key.Escape {
+                root.dismiss();
+                return accept;
+            }
+            reject
+        }
+    }
+    VerticalLayout {
+        DialogTitleBar {
+            title: root.title;
+            drag => { root.drag(); }
+            minimize => { root.minimize(); }
+            maximize => { root.maximize(); }
+            close => { root.dismiss(); }
+        }
+        // `TranslatorsTable`: padded 8 at the sides; the cells by their place in `TRANSLATORS`
+        // (`src/table.rs`). A row is as high as its longer cell and 12 px over and under it.
+        HorizontalLayout {
+            vertical-stretch: 1;
+            padding-left: 8px;
+            padding-right: 8px;
+            table := Table {
+                header-height: 32px;
+                rows-height: rows.preferred-height;
+                checkable: false;
+                styled: true;
+                rows := VerticalLayout {
+                    x: 0;
+                    y: 0;
+                    width: table.row-width;
+                    alignment: start;
+                    for language[i] in root.languages: Rectangle {
+                        height: max(names.preferred-height, people.preferred-height) + 24px;
+                        background: Math.mod(i, 2) == 0 ? transparent : Theme.surface.with-alpha(0.35);
+                        Rectangle { background: hover.has-hover ? Theme.hover : transparent; }
+                        hover := TouchArea { }
+                        Cell {
+                            at: Columns.cells[0];
+                            row-width: table.row-width;
+                            clip: true;
+                            names := VerticalLayout {
+                                x: 4px;
+                                y: (parent.height - self.height) / 2;
+                                width: parent.width - 8px;
+                                height: self.preferred-height;
+                                spacing: 4px;
+                                Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                                    text: language.native-name;
+                                    font-size: Theme.base;
+                                    color: Theme.on-background;
+                                    overflow: elide;
+                                }
+                                HorizontalLayout {
+                                    alignment: T.rtl ? LayoutAlignment.end : LayoutAlignment.start;
+                                    spacing: 4px;
+                                    Text { layout-order: T.rtl ? -10000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                                        text: language.english-name;
+                                        font-size: Theme.base;
+                                        color: Theme.on-background.with-alpha(0.75);
+                                        overflow: elide;
+                                    }
+                                    Rectangle { layout-order: T.rtl ? -20000 : 0;
+                                        background: Theme.primary.with-alpha(0.1);
+                                        HorizontalLayout {
+                                            padding-left: 4px;
+                                            padding-right: 4px;
+                                            Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                                                text: language.locale;
+                                                font-size: Theme.base;
+                                                color: Theme.primary;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        Cell {
+                            at: Columns.cells[1];
+                            row-width: table.row-width;
+                            clip: true;
+                            people := VerticalLayout {
+                                x: 4px;
+                                y: (parent.height - self.height) / 2;
+                                width: parent.width - 8px;
+                                height: self.preferred-height;
+                                spacing: 8px;
+                                for t in language.translators: LinkLabel {
+                                    text: t.name;
+                                    link: t.link;
+                                    open(link) => { root.open-link(link); }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // `ContributionNotice`: a 15 % line, half the surface color, padded 32 x 16.
+        Rectangle { height: 1px; background: Theme.on-background.with-alpha(0.15); }
+        Rectangle {
+            vertical-stretch: 0;
+            background: Theme.surface.with-alpha(0.5);
+            VerticalLayout {
+                padding-left: 32px;
+                padding-right: 32px;
+                padding-top: 16px;
+                padding-bottom: 16px;
+                Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                    text: T.s("translators_page_thanks");
+                    font-size: 14px;
+                    font-weight: 700;
+                    color: Theme.on-background;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+
+    if Columns.menu-open: ColumnsMenu { width: 100%; height: 100%; }
+}
+
+export component LibrariesWindow inherits Window {
+    default-font-family: T.font;
+    no-frame: true;
+    icon: @image-url("icons/AppIcon.svg");
+    title: T.s("open_source_software_used_in_this_app");
+    background: Theme.window;
+    default-font-size: Theme.base;
+    preferred-width: 650px;
+    preferred-height: 400px;
+    min-width: 400px;
+    min-height: 300px;
+
+    in property <[LibraryLine]> libraries;
+    // `LibraryDialog` of the clicked library.
+    in property <bool> dialog-open;
+    in property <string> dialog-title;
+    in property <string> dialog-id;
+    in property <string> dialog-description;
+    in property <[LinkPart]> dialog-developers;
+    in property <[LinkPart]> dialog-links;
+    in property <[LinkPart]> dialog-licenses;
+
+    callback drag();
+    callback minimize();
+    callback maximize();
+    callback dismiss();
+    callback pick(int);
+    callback close-dialog();
+    callback open-link(string);
+
+    FocusScope {
+        key-pressed(e) => {
+            if e.text == Key.Escape {
+                if root.dialog-open {
+                    root.close-dialog();
+                } else {
+                    root.dismiss();
+                }
+                return accept;
+            }
+            reject
+        }
+    }
+    VerticalLayout {
+        DialogTitleBar {
+            title: root.title;
+            drag => { root.drag(); }
+            minimize => { root.minimize(); }
+            maximize => { root.maximize(); }
+            close => { root.dismiss(); }
+        }
+        // The table, padded 8; the cells by their place in `LIBRARIES` (`src/table.rs`).
+        HorizontalLayout {
+            vertical-stretch: 1;
+            padding: 8px;
+            table := Table {
+                header-height: 32px;
+                rows-height: lib-rows.preferred-height;
+                checkable: false;
+                styled: true;
+                lib-rows := VerticalLayout {
+                    x: 0;
+                    y: 0;
+                    width: table.row-width;
+                    alignment: start;
+                    for library[i] in root.libraries: Rectangle {
+                        height: name.preferred-height + 12px;
+                        background: row-area.has-hover ? Theme.on-background.with-alpha(0.05) : transparent;
+                        row-area := TouchArea {
+                            clicked => { root.pick(i); }
+                        }
+                        Cell {
+                            at: Columns.cells[0];
+                            row-width: table.row-width;
+                            clip: true;
+                            name := VerticalLayout {
+                                x: 4px;
+                                y: 6px;
+                                width: parent.width - 8px;
+                                height: self.preferred-height;
+                                HorizontalLayout {
+                                    alignment: T.rtl ? LayoutAlignment.end : LayoutAlignment.start;
+                                    spacing: 2px;
+                                    Text { layout-order: T.rtl ? -10000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                                        text: library.name;
+                                        font-size: Theme.base;
+                                        color: Theme.on-background;
+                                        overflow: elide;
+                                    }
+                                    Text { layout-order: T.rtl ? -20000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                                        text: library.version;
+                                        font-size: Theme.base;
+                                        color: Theme.on-background;
+                                        overflow: elide;
+                                    }
+                                }
+                                Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                                    text: library.id;
+                                    font-size: 10px;
+                                    color: Theme.on-background.with-alpha(0.75);
+                                    overflow: elide;
+                                }
+                            }
+                        }
+                        TextCell { at: Columns.cells[1]; row-width: table.row-width; text: library.authors; tint: Theme.on-background.with-alpha(0.7); }
+                        TextCell { at: Columns.cells[2]; row-width: table.row-width; text: library.license; tint: Theme.on-background.with-alpha(0.75); }
+                    }
+                }
+            }
+        }
+    }
+
+    if Columns.menu-open: ColumnsMenu { width: 100%; height: 100%; }
+
+    // `LibraryDialog`: a 2 px 10 % border, 6 px corners, surface to background, padded 16; the
+    // name and version (bold), the id, the description on the surface color, developers,
+    // links and licenses, Kapat at the end.
+    if root.dialog-open: Rectangle {
+        background: #00000066;
+        TouchArea { clicked => { root.close-dialog(); } }
+        dialog := Rectangle {
+            width: min(500px, root.width - 48px);
+            height: min(body.preferred-height, root.height - 80px);
+            border-radius: Theme.radius;
+            border-width: 2px;
+            border-color: Theme.on-background.with-alpha(0.1);
+            background: @linear-gradient(160deg, Theme.surface.brighter(0.25) 0%, Theme.surface 45%, Theme.background 100%);
+            TouchArea { }
+            body := VerticalLayout {
+                padding: 16px;
+                Flickable {
+                    vertical-stretch: 1;
+                    preferred-height: info.preferred-height;
+                    content-height: info.preferred-height;
+                    info := VerticalLayout {
+                        width: parent.width;
+                        alignment: start;
+                        Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                            text: root.dialog-title;
+                            font-weight: 700;
+                            font-size: Theme.base;
+                            color: Theme.on-background;
+                            wrap: word-wrap;
+                        }
+                        Rectangle { height: 4px; }
+                        Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                            text: "(" + root.dialog-id + ")";
+                            font-size: 10px;
+                            color: Theme.on-background.with-alpha(0.75);
+                        }
+                        Rectangle { height: 16px; }
+                        if root.dialog-description != "": Rectangle {
+                            background: Theme.surface;
+                            HorizontalLayout {
+                                padding: 8px;
+                                Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                                    text: root.dialog-description;
+                                    font-size: Theme.base;
+                                    color: Theme.on-surface;
+                                    wrap: word-wrap;
+                                }
+                            }
+                        }
+                        Rectangle { height: 16px; }
+                        if root.dialog-developers.length > 0: HorizontalLayout {
+                            spacing: 8px;
+                            Text { layout-order: T.rtl ? -10000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; text: T.s("developers") + ":"; font-size: Theme.base; color: Theme.on-background.with-alpha(0.75); }
+                            VerticalLayout { layout-order: T.rtl ? -20000 : 0;
+                                horizontal-stretch: 1;
+                                for d in root.dialog-developers: LinkLabel {
+                                    text: d.name;
+                                    link: d.link;
+                                    open(link) => { root.open-link(link); }
+                                }
+                            }
+                        }
+                        if root.dialog-links.length > 0: HorizontalLayout {
+                            spacing: 8px;
+                            Text { layout-order: T.rtl ? -10000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; text: T.s("links") + ":"; font-size: Theme.base; color: Theme.on-background.with-alpha(0.75); }
+                            HorizontalLayout { layout-order: T.rtl ? -20000 : 0;
+                                horizontal-stretch: 1;
+                                alignment: T.rtl ? LayoutAlignment.end : LayoutAlignment.start;
+                                for l[j] in root.dialog-links: HorizontalLayout {
+                                    LinkLabel { layout-order: T.rtl ? -10000 : 0;
+                                        text: l.name;
+                                        link: l.link;
+                                        open(link) => { root.open-link(link); }
+                                    }
+                                    if j < root.dialog-links.length - 1: Text { layout-order: T.rtl ? -20000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; text: ", "; font-size: Theme.base; color: Theme.on-background; }
+                                }
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Text { layout-order: T.rtl ? -10000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; text: T.s("license") + ":"; font-size: Theme.base; color: Theme.on-background.with-alpha(0.75); }
+                            if root.dialog-licenses.length == 0: Text { layout-order: T.rtl ? -20000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; text: T.s("no_license_found"); font-size: Theme.base; color: Theme.on-background; }
+                            HorizontalLayout { layout-order: T.rtl ? -30000 : 0;
+                                horizontal-stretch: 1;
+                                alignment: T.rtl ? LayoutAlignment.end : LayoutAlignment.start;
+                                for l[j] in root.dialog-licenses: HorizontalLayout {
+                                    LinkLabel { layout-order: T.rtl ? -10000 : 0;
+                                        text: l.name;
+                                        link: l.link;
+                                        open(link) => { root.open-link(link); }
+                                    }
+                                    if j < root.dialog-licenses.length - 1: Text { layout-order: T.rtl ? -20000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; text: ", "; font-size: Theme.base; color: Theme.on-background; }
+                                }
+                            }
+                        }
+                    }
+                }
+                Rectangle { height: 8px; }
+                HorizontalLayout {
+                    alignment: T.rtl ? LayoutAlignment.start : LayoutAlignment.end;
+                    ActionButton {
+                        text: T.s("window_close");
+                        clicked => { root.close-dialog(); }
+                    }
+                }
+            }
+        }
+    }
+}

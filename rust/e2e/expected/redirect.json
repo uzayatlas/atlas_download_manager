@@ -1,0 +1,47 @@
+{
+  "scenario": "redirect",
+  "status": "Finished",
+  "files": [
+    {
+      "name": "redirect",
+      "size": 65536,
+      "sha256": "17f193ca7243c5bd8e480cf9f4142f65eb0ecda0fb966ae6a86803fdeedb7100"
+    }
+  ],
+  "source_sha256": "17f193ca7243c5bd8e480cf9f4142f65eb0ecda0fb966ae6a86803fdeedb7100",
+  "source_matched": true,
+  "id": "5",
+  "db": {
+    "item": {
+      "completeTime": "{time}",
+      "contentLength": 65536,
+      "dateAdded": "{time}",
+      "downloadPage": null,
+      "fileChecksum": null,
+      "folder": "{work}\\redirect",
+      "headers": {},
+      "id": 5,
+      "link": "{base}/s/redirect",
+      "name": "redirect",
+      "password": null,
+      "preferredConnectionCount": null,
+      "serverETag": null,
+      "speedLimit": 0,
+      "startTime": "{time}",
+      "status": "Completed",
+      "type": "http",
+      "userAgent": null,
+      "username": null
+    },
+    "parts": {
+      "list": [
+        {
+          "current": 65536,
+          "from": 0,
+          "to": 65535
+        }
+      ],
+      "type": "ranges"
+    }
+  }
+}

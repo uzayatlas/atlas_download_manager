@@ -1,0 +1,131 @@
+// `DownloadErrorDialog` (`DownloadErrorPage.kt`): 400 x 300 in the middle of the screen, the
+// reason's title and the link, its description and suggestion, Kopyala and Tamam.
+
+import { Theme, Icon, T } from "widgets.slint";
+import { DialogTitleBar, ActionButton } from "add.slint";
+
+export component ErrorWindow inherits Window {
+    default-font-family: T.font;
+    title: T.s("download_error");
+    icon: @image-url("icons/AppIcon.svg");
+    no-frame: true;
+    always-on-top: true;
+    min-width: 400px;
+    min-height: 300px;
+    preferred-width: 400px;
+    preferred-height: 300px;
+    background: Theme.window;
+    default-font-size: Theme.base;
+
+    in property <string> reason-title;
+    in property <string> link;
+    in property <string> description;
+    in property <string> suggestion;
+    callback copy();
+    callback dismiss();
+    callback drag();
+    callback minimize();
+    callback maximize();
+
+    FocusScope {
+        key-pressed(e) => {
+            if e.text == Key.Escape {
+                root.dismiss();
+                return accept;
+            }
+            reject
+        }
+    }
+    VerticalLayout {
+        DialogTitleBar {
+            title: root.title;
+            drag => { root.drag(); }
+            minimize => { root.minimize(); }
+            maximize => { root.maximize(); }
+            close => { root.dismiss(); }
+        }
+        // `DialogMainContent`: 8 px on top, 16 px on the sides.
+        VerticalLayout {
+            vertical-stretch: 1;
+            padding-top: 8px;
+            padding-left: 16px;
+            padding-right: 16px;
+            HorizontalLayout {
+                padding-top: 8px;
+                padding-bottom: 8px;
+                spacing: 16px;
+                Icon { layout-order: T.rtl ? -10000 : 0;
+                    cross-axis-self-alignment: center;
+                    source: @image-url("icons/Info.svg");
+                    width: 32px;
+                    height: 32px;
+                    tint: Theme.error;
+                }
+                VerticalLayout { layout-order: T.rtl ? -20000 : 0;
+                    alignment: center;
+                    spacing: 4px;
+                    Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                        text: root.reason-title;
+                        font-size: 14px;
+                        font-weight: 700;
+                        wrap: word-wrap;
+                        color: Theme.on-background;
+                    }
+                    Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                        text: root.link;
+                        overflow: elide;
+                        color: Theme.on-background.with-alpha(0.8);
+                    }
+                }
+            }
+            Rectangle { height: 1px; background: Theme.on-background.with-alpha(0.1); }
+            body := Flickable {
+                vertical-stretch: 1;
+                content-height: texts.preferred-height;
+                texts := VerticalLayout {
+                    width: body.width;
+                    padding: 8px;
+                    Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                        text: root.description;
+                        wrap: word-wrap;
+                        color: Theme.on-background;
+                    }
+                    Rectangle { height: 8px; }
+                    Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                        text: T.s("suggestion");
+                        font-size: 14px;
+                        font-weight: 700;
+                        color: Theme.success;
+                    }
+                    Rectangle { height: 2px; }
+                    Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                        text: root.suggestion;
+                        wrap: word-wrap;
+                        color: Theme.on-background;
+                    }
+                }
+            }
+        }
+        // `DialogFooter`
+        Rectangle { height: 1px; background: Theme.on-background.with-alpha(0.15); }
+        Rectangle {
+            background: Theme.surface.with-alpha(0.5);
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                padding-top: 8px;
+                padding-bottom: 8px;
+                spacing: 8px;
+                alignment: T.rtl ? LayoutAlignment.start : LayoutAlignment.end;
+                ActionButton { layout-order: T.rtl ? -10000 : 0;
+                    text: T.s("copy");
+                    clicked => { root.copy(); }
+                }
+                ActionButton { layout-order: T.rtl ? -20000 : 0;
+                    text: T.s("ok");
+                    clicked => { root.dismiss(); }
+                }
+            }
+        }
+    }
+}

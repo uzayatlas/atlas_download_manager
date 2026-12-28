@@ -1,0 +1,52 @@
+{
+  "scenario": "size-change",
+  "status": "Finished",
+  "files": [
+    {
+      "name": "sizechange",
+      "size": 1000000,
+      "sha256": "63cc4f82ed0421b5a8563651d1663ba3166c13b91139142cdf0d2513766761ee"
+    }
+  ],
+  "source_sha256": "63cc4f82ed0421b5a8563651d1663ba3166c13b91139142cdf0d2513766761ee",
+  "source_matched": true,
+  "id": "7",
+  "db": {
+    "item": {
+      "completeTime": "{time}",
+      "contentLength": 1000000,
+      "dateAdded": "{time}",
+      "downloadPage": null,
+      "fileChecksum": null,
+      "folder": "{work}\\size-change",
+      "headers": {},
+      "id": 7,
+      "link": "{base}/s/sizechange",
+      "name": "sizechange",
+      "password": null,
+      "preferredConnectionCount": null,
+      "serverETag": null,
+      "speedLimit": 0,
+      "startTime": "{time}",
+      "status": "Completed",
+      "type": "http",
+      "userAgent": null,
+      "username": null
+    },
+    "parts": {
+      "list": [
+        {
+          "current": 500000,
+          "from": 0,
+          "to": 499999
+        },
+        {
+          "current": 1000000,
+          "from": 500000,
+          "to": 999999
+        }
+      ],
+      "type": "ranges"
+    }
+  }
+}

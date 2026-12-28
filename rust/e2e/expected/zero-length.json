@@ -1,0 +1,47 @@
+{
+  "scenario": "zero-length",
+  "status": "Error",
+  "files": [
+    {
+      "name": "zero",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "source_matched": true,
+  "id": "3",
+  "db": {
+    "item": {
+      "completeTime": null,
+      "contentLength": 0,
+      "dateAdded": "{time}",
+      "downloadPage": null,
+      "fileChecksum": null,
+      "folder": "{work}\\zero-length",
+      "headers": {},
+      "id": 3,
+      "link": "{base}/s/zero",
+      "name": "zero",
+      "password": null,
+      "preferredConnectionCount": null,
+      "serverETag": null,
+      "speedLimit": 0,
+      "startTime": "{time}",
+      "status": "Error",
+      "type": "http",
+      "userAgent": null,
+      "username": null
+    },
+    "parts": {
+      "list": [
+        {
+          "current": 0,
+          "from": 0,
+          "to": null
+        }
+      ],
+      "type": "ranges"
+    }
+  }
+}

@@ -1,0 +1,18 @@
+[request]
+method = "POST"
+path = "/start-headless-download"
+body = """
+naïve café 👍🏽
+second line
+"""
+
+[request.headers]
+Content-Type = "application/json"
+X-Api-Key = "AtlasReplayKey0123456789"
+
+[response]
+status = 500
+optional_headers = []
+
+[response.headers]
+content-type = "text/plain; charset=UTF-8"

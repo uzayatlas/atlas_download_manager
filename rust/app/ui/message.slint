@@ -1,0 +1,86 @@
+// `MessageDialog` (`MessageDialogModel.kt`) of an error: 400 x 200 in the middle of the screen,
+// only a close button; the info icon (36 px, 16 px around), the title in bold, the text, OK.
+
+import { Theme, Icon, T } from "widgets.slint";
+import { DialogTitleBar, ActionButton } from "add.slint";
+
+export component MessageWindow inherits Window {
+    default-font-family: T.font;
+    // Kotlin shows the name of the type's class.
+    title: T.s("error");
+    icon: @image-url("icons/AppIcon.svg");
+    no-frame: true;
+    always-on-top: true;
+    min-width: 400px;
+    min-height: 200px;
+    preferred-width: 400px;
+    preferred-height: 200px;
+    background: Theme.window;
+    default-font-size: Theme.base;
+
+    in property <string> message-title;
+    in property <string> description;
+    callback dismiss();
+    callback drag();
+
+    FocusScope {
+        key-pressed(e) => {
+            if e.text == Key.Escape {
+                root.dismiss();
+                return accept;
+            }
+            reject
+        }
+    }
+    VerticalLayout {
+        DialogTitleBar {
+            title: root.title;
+            can-minimize: false;
+            can-maximize: false;
+            drag => { root.drag(); }
+            close => { root.dismiss(); }
+        }
+        HorizontalLayout {
+            vertical-stretch: 1;
+            padding: 8px;
+            VerticalLayout { layout-order: T.rtl ? -10000 : 0;
+                padding: 16px;
+                alignment: start;
+                Icon {
+                    source: @image-url("icons/Info.svg");
+                    width: 36px;
+                    height: 36px;
+                    tint: Theme.error;
+                }
+            }
+            VerticalLayout { layout-order: T.rtl ? -20000 : 0;
+                horizontal-stretch: 1;
+                spacing: 8px;
+                Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                    text: root.message-title;
+                    font-size: 16px;
+                    font-weight: 700;
+                    wrap: word-wrap;
+                    color: Theme.on-background;
+                }
+                body := Flickable {
+                    vertical-stretch: 1;
+                    content-height: description-text.preferred-height;
+                    description-text := Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                        width: body.width;
+                        text: root.description;
+                        wrap: word-wrap;
+                        color: Theme.on-background;
+                    }
+                }
+                HorizontalLayout {
+                    alignment: T.rtl ? LayoutAlignment.start : LayoutAlignment.end;
+                    ActionButton {
+                        text: T.s("ok");
+                        clicked => { root.dismiss(); }
+                    }
+                }
+            }
+        }
+    }
+}

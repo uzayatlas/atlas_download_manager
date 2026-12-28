@@ -1,0 +1,639 @@
+// `SettingWindow` (`SettingsPage.kt`, 800 x 400): the pages on the left (250 px), the setting
+// groups of the page on the right; the proxy and DNS editors open over it (`SettingsDialog`,
+// 450 px). One row component draws every setting kind.
+
+import { Theme, ScrollBar, Icon, CheckBox, Switch, T } from "widgets.slint";
+import { DialogTitleBar, ActionButton } from "add.slint";
+import { TitleAndDescription, SmallField, NumberField, Spinner, Swatch } from "extra.slint";
+import { SideItem } from "main.slint";
+
+export struct SettingRow {
+    key: string,
+    // 0 switch, 1 int, 2 text, 3 choice, 4 folder, 5 size or speed, 6 button, 7 speed that
+    // turns on and off, 8 sound file.
+    kind: int,
+    title: string,
+    help: string,
+    describe: string,
+    error: bool,
+    enabled: bool,
+    on: bool,
+    text: string,
+    options: [string],
+    index: int,
+    // The theme colors of the options (`ThemeInfo.color`), and the `lg` names of themes and
+    // fonts.
+    swatches: [color],
+    large: bool,
+    // The family of each option (`FontInfo.fontFamily`): the font setting only.
+    fonts: [string],
+}
+
+export struct SettingGroup {
+    title: string,
+    has-main: bool,
+    main: SettingRow,
+    show-nested: bool,
+    rows: [SettingRow],
+}
+
+// One `ConfigTemplate`: padded 8 x 16, the title on the left three fifths, a nested line below
+// (the speed field of kind 7).
+export component SettingLine inherits VerticalLayout {
+    in property <SettingRow> setting;
+    callback toggled(string, bool);
+    callback edited(string, string);
+    callback step(string, int);
+    callback done();
+    callback open-list(SettingRow, length, length, length);
+    callback browse(string);
+    // A sound row's buttons: "clear", "play" or "pick".
+    callback sound(string, string);
+    callback navigate(string);
+    callback help(length, length, string);
+    padding-left: 16px;
+    padding-right: 16px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    opacity: root.setting.enabled ? 1 : 0.5;
+    // A grid, not a `Row`: the wrapped description makes a flexbox height depend on its width.
+    GridLayout {
+        VerticalLayout {
+            row: 0;
+            col: T.rtl ? 1 : 0;
+            horizontal-stretch: 3;
+            alignment: center;
+            TitleAndDescription {
+                title: root.setting.title;
+                describe: root.setting.describe;
+                has-help: root.setting.help != "";
+                help(x, y) => { root.help(x, y, root.setting.help); }
+            }
+        }
+        HorizontalLayout {
+            row: 0;
+            col: T.rtl ? 0 : 1;
+            horizontal-stretch: 2;
+            alignment: T.rtl ? LayoutAlignment.start : LayoutAlignment.end;
+            VerticalLayout {
+                alignment: center;
+                if root.setting.kind == 0: Switch {
+                    checked: root.setting.on;
+                    enabled: root.setting.enabled;
+                    toggled => { root.toggled(root.setting.key, self.checked); }
+                }
+                if root.setting.kind == 1: NumberField {
+                    width: 140px;
+                    text: root.setting.text;
+                    edited(t) => { root.edited(root.setting.key, t); }
+                    step(d) => { root.step(root.setting.key, d); }
+                    focus-lost => { root.done(); }
+                }
+                if root.setting.kind == 2: SmallField {
+                    width: 200px;
+                    text: root.setting.text;
+                    placeholder: root.setting.title;
+                    edited(t) => { root.edited(root.setting.key, t); }
+                }
+                if root.setting.kind == 3: Spinner {
+                    min-width: 160px;
+                    text: root.setting.text;
+                    has-swatch: root.setting.swatches.length > 0;
+                    swatch: root.setting.swatches[root.setting.index];
+                    text-size: root.setting.large ? 14px : Theme.base;
+                    text-family: root.setting.fonts.length > 0 ? root.setting.fonts[root.setting.index] : "";
+                    clicked(x, y, w) => { root.open-list(root.setting, x, y, w); }
+                }
+                if root.setting.kind == 4: SmallField {
+                    width: 260px;
+                    text: root.setting.text;
+                    placeholder: root.setting.title;
+                    border-color: root.setting.error ? Theme.error : Theme.on-background.with-alpha(0.1);
+                    edited(t) => { root.edited(root.setting.key, t); }
+                    Rectangle { layout-order: T.rtl ? -1 : 0;
+                        width: 32px;
+                        Icon { source: @image-url("icons/Folder.svg"); }
+                        TouchArea { clicked => { root.browse(root.setting.key); } }
+                    }
+                }
+                // `SoundConfigurableRenderer`: the path, then clear (while there is one), play and
+                // pick a WAV file, each a 16 px icon 8 px aside.
+                if root.setting.kind == 8: SmallField {
+                    width: 260px;
+                    text: root.setting.text;
+                    placeholder: root.setting.title;
+                    edited(t) => { root.edited(root.setting.key, t); }
+                    if root.setting.text != "": Rectangle { layout-order: T.rtl ? -1 : 0;
+                        width: 32px;
+                        Icon { source: @image-url("icons/Clear.svg"); }
+                        TouchArea { clicked => { root.sound(root.setting.key, "clear"); } }
+                    }
+                    Rectangle { layout-order: T.rtl ? -2 : 0;
+                        width: 32px;
+                        Icon { source: @image-url("icons/Resume.svg"); }
+                        TouchArea { clicked => { root.sound(root.setting.key, "play"); } }
+                    }
+                    Rectangle { layout-order: T.rtl ? -3 : 0;
+                        width: 32px;
+                        Icon { source: @image-url("icons/Folder.svg"); }
+                        TouchArea { clicked => { root.sound(root.setting.key, "pick"); } }
+                    }
+                }
+                if root.setting.kind == 5: HorizontalLayout {
+                    width: 200px;
+                    spacing: 2px;
+                    NumberField { layout-order: T.rtl ? -10000 : 0;
+                        horizontal-stretch: 1;
+                        enabled: root.setting.enabled;
+                        text: root.setting.text;
+                        edited(t) => { root.edited(root.setting.key, t); }
+                        step(d) => { root.step(root.setting.key, d); }
+                        focus-lost => { root.done(); }
+                    }
+                    Spinner { layout-order: T.rtl ? -20000 : 0;
+                        width: self.preferred-width;
+                        text: root.setting.options[root.setting.index];
+                        clicked(x, y, w) => { root.open-list(root.setting, x, y, w); }
+                    }
+                }
+                if root.setting.kind == 6: ActionButton {
+                    text: root.setting.text;
+                    clicked => { root.navigate(root.setting.key); }
+                }
+                if root.setting.kind == 7: HorizontalLayout {
+                    alignment: T.rtl ? LayoutAlignment.start : LayoutAlignment.end;
+                    CheckBox {
+                        width: 18px;
+                        height: 18px;
+                        checked: root.setting.on;
+                        toggled => { root.toggled(root.setting.key, self.checked); }
+                    }
+                }
+            }
+        }
+    }
+    // `ToggleableSpeedLimitConfigurable`: the number and the unit under the title, 200 px, at
+    // the end, while the limit is on.
+    if root.setting.kind == 7 && root.setting.on: HorizontalLayout {
+        alignment: T.rtl ? LayoutAlignment.start : LayoutAlignment.end;
+        padding-top: 8px;
+        padding-bottom: 8px;
+        HorizontalLayout {
+            width: 200px;
+            spacing: 2px;
+            NumberField { layout-order: T.rtl ? -10000 : 0;
+                horizontal-stretch: 1;
+                text: root.setting.text;
+                edited(t) => { root.edited(root.setting.key, t); }
+                step(d) => { root.step(root.setting.key, d); }
+                focus-lost => { root.done(); }
+            }
+            Spinner { layout-order: T.rtl ? -20000 : 0;
+                width: self.preferred-width;
+                text: root.setting.options[root.setting.index];
+                clicked(x, y, w) => { root.open-list(root.setting, x, y, w); }
+            }
+        }
+    }
+}
+
+// `SettingsDialog`: 450 px, padded 16, the bold 14 px title with a close mark, the content and
+// the actions at the end.
+component Dialog inherits Rectangle {
+    in property <string> header;
+    callback dismiss();
+    background: #00000099;
+    TouchArea { clicked => { root.dismiss(); } }
+    Rectangle {
+        width: 450px;
+        height: min(parent.height - 32px, body.preferred-height);
+        border-radius: Theme.radius;
+        border-width: 2px;
+        border-color: Theme.on-background.with-alpha(0.1);
+        background: @linear-gradient(160deg, Theme.surface.brighter(0.25) 0%, Theme.surface 45%, Theme.background 100%);
+        clip: true;
+        TouchArea { }
+        body := VerticalLayout {
+            padding: 16px;
+            spacing: 8px;
+            HorizontalLayout {
+                Text { layout-order: T.rtl ? -10000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; text: root.header; font-size: 14px; font-weight: 700; color: Theme.on-background; vertical-alignment: center; }
+                Rectangle { layout-order: T.rtl ? -20000 : 0; horizontal-stretch: 1; }
+                Rectangle { layout-order: T.rtl ? -30000 : 0;
+                    width: 20px;
+                    Icon { source: @image-url("icons/WindowClose.svg"); width: 10px; height: 10px; }
+                    TouchArea { clicked => { root.dismiss(); } }
+                }
+            }
+            @children
+        }
+    }
+}
+
+// The radio header of a proxy or DNS mode (`Accordion`): bold and 14 px when selected, inside a
+// 15 % border then.
+component ModeHeader inherits Rectangle {
+    in property <string> text;
+    in property <bool> selected;
+    callback clicked();
+    border-radius: Theme.radius;
+    border-width: root.selected ? 1px : 0px;
+    border-color: Theme.on-background.with-alpha(0.15);
+    HorizontalLayout {
+        padding: root.selected ? 12px : 8px;
+        spacing: 8px;
+        Rectangle { layout-order: T.rtl ? -10000 : 0;
+            cross-axis-self-alignment: center;
+            width: 14px;
+            height: 14px;
+            border-radius: 7px;
+            border-width: 1px;
+            border-color: root.selected ? Theme.primary : Theme.on-background.with-alpha(0.5);
+            Rectangle {
+                width: 8px;
+                height: 8px;
+                border-radius: 4px;
+                background: root.selected ? Theme.primary : transparent;
+            }
+        }
+        Text { layout-order: T.rtl ? -20000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; text: root.text; font-size: root.selected ? 14px : Theme.base; font-weight: root.selected ? 700 : 400; color: Theme.on-background; vertical-alignment: center; }
+    }
+    TouchArea { clicked => { root.clicked(); } }
+}
+
+export component SettingsWindow inherits Window {
+    default-font-family: T.font;
+    no-frame: true;
+    icon: @image-url("icons/AppIcon.svg");
+    title: T.s("settings");
+    background: Theme.window;
+    default-font-size: Theme.base;
+    preferred-width: 800px;
+    preferred-height: 400px;
+    min-width: 600px;
+    min-height: 300px;
+
+    in property <[SideItem]> pages;
+    in-out property <int> page;
+    in property <[SettingGroup]> groups;
+    in property <bool> window-maximized;
+    // The proxy editor.
+    in-out property <bool> proxy-open;
+    in-out property <int> proxy-mode;
+    in-out property <int> proxy-type;
+    in-out property <string> proxy-host;
+    in-out property <string> proxy-port;
+    in-out property <bool> proxy-auth;
+    in-out property <string> proxy-user;
+    in-out property <string> proxy-pass;
+    in-out property <string> proxy-excludes;
+    in-out property <string> proxy-pac;
+    in property <bool> proxy-can-save;
+    // The DNS editor.
+    in-out property <bool> dns-open;
+    in-out property <bool> dns-https;
+    in-out property <string> dns-address;
+    in property <bool> dns-can-save;
+
+    callback drag();
+    callback minimize();
+    callback maximize();
+    callback dismiss();
+    callback page-changed();
+    callback toggled(string, bool);
+    callback text-edited(string, string);
+    callback step(string, int);
+    callback field-done();
+    callback picked(string, int);
+    callback browse(string);
+    callback sound(string, string);
+    callback navigate(string);
+    callback proxy-changed();
+    callback proxy-save();
+    callback proxy-system-settings();
+    callback dns-changed();
+    callback dns-save();
+
+    // `sideBarWidth`, not saved.
+    property <length> side-width: 250px;
+    property <bool> list-open;
+    property <SettingRow> list-row;
+    property <length> pop-x;
+    property <length> pop-y;
+    property <length> pop-w;
+    property <bool> help-open;
+    property <string> help-text;
+
+    VerticalLayout {
+        DialogTitleBar {
+            title: root.title;
+            drag => { root.drag(); }
+            minimize => { root.minimize(); }
+            maximize => { root.maximize(); }
+            close => { root.dismiss(); }
+        }
+        Rectangle { height: 1px; background: Theme.surface; }
+        // A grid, not a `Row`: the wrapped descriptions make a flexbox height depend on its width.
+        GridLayout {
+            vertical-stretch: 1;
+            // `SideBar`
+            VerticalLayout {
+                row: 0;
+                col: T.rtl ? 2 : 0;
+                width: root.side-width;
+                padding: 8px;
+                Rectangle {
+                    border-radius: Theme.radius;
+                    border-width: 1px;
+                    border-color: Theme.surface.with-alpha(0.5);
+                    clip: true;
+                    VerticalLayout {
+                        alignment: start;
+                        for p[i] in root.pages: Rectangle {
+                            height: item.preferred-height;
+                            if root.page == i: Rectangle {
+                                x: 5px;
+                                y: 2px;
+                                width: parent.width - 10px;
+                                height: parent.height - 4px;
+                                border-radius: Theme.radius;
+                                background: Theme.chosen-row;
+                                border-width: 1px;
+                                border-color: Theme.primary-variant.with-alpha(0.55);
+                            }
+                            item := HorizontalLayout {
+                                padding-top: 8px;
+                                padding-bottom: 8px;
+                                padding-left: T.rtl ? 2px : 16px;
+                                padding-right: T.rtl ? 16px : 2px;
+                                spacing: 4px;
+                                opacity: root.page == i ? 1 : 0.75;
+                                Icon { layout-order: T.rtl ? -10000 : 0; cross-axis-self-alignment: center; source: p.icon; }
+                                Text { layout-order: T.rtl ? -20000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                                    horizontal-stretch: 1;
+                                    text: p.title;
+                                    overflow: elide;
+                                    font-size: 14px;
+                                    font-weight: root.page == i ? 700 : 400;
+                                    color: Theme.on-background;
+                                    vertical-alignment: center;
+                                }
+                            }
+                            TouchArea {
+                                clicked => {
+                                    root.page = i;
+                                    root.page-changed();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            // `Handle`: drags the width of the side bar.
+            Rectangle {
+                row: 0;
+                col: 1;
+                width: 5px;
+                background: Theme.on-background.with-alpha(side-handle.has-hover || side-handle.pressed ? 0.12 : 0);
+                animate background { duration: 150ms; }
+                side-handle := TouchArea {
+                    // The width and the pointer's place in the window when it was pressed.
+                    property <length> start-width;
+                    property <length> start-x;
+                    mouse-cursor: ew-resize;
+                    pointer-event(e) => {
+                        if (e.button == PointerEventButton.left && e.kind == PointerEventKind.down) {
+                            self.start-width = root.side-width;
+                            self.start-x = self.absolute-position.x + self.mouse-x;
+                        }
+                    }
+                    moved => {
+                        root.side-width = max(150px, min(300px, self.start-width
+                            + (self.absolute-position.x + self.mouse-x - self.start-x) * (T.rtl ? -1 : 1)));
+                    }
+                }
+            }
+            content := Flickable {
+                mouse-drag-pan-enabled: false;
+                row: 0;
+                col: T.rtl ? 0 : 2;
+                horizontal-stretch: 1;
+                // A short page would hold the row, side bar and handle too, to its own height.
+                max-height: 100000px;
+                content-height: page-groups.preferred-height;
+                page-groups := VerticalLayout {
+                    width: content.width;
+                    padding: 8px;
+                    spacing: 16px;
+                    for g in root.groups: Rectangle {
+                        border-radius: Theme.card;
+                        border-width: 1px;
+                        border-color: Theme.rim;
+                        background: Theme.bubble;
+                        clip: true;
+                        VerticalLayout {
+                            padding-top: 4px;
+                            padding-bottom: 4px;
+                            if g.has-main: SettingLine {
+                                setting: g.main;
+                                toggled(k, on) => { root.toggled(k, on); }
+                                open-list(r, x, y, w) => { root.list-row = r; root.pop-x = x; root.pop-y = y; root.pop-w = w; root.list-open = true; }
+                                help(x, y, t) => { root.help-text = t; root.pop-x = x; root.pop-y = y; root.help-open = true; }
+                            }
+                            if g.show-nested: VerticalLayout {
+                                spacing: 8px;
+                                for r in g.rows: SettingLine {
+                                    setting: r;
+                                    toggled(k, on) => { root.toggled(k, on); }
+                                    edited(k, t) => { root.text-edited(k, t); }
+                                    step(k, d) => { root.step(k, d); }
+                                    done => { root.field-done(); }
+                                    open-list(r, x, y, w) => {
+                                        if (r.enabled) {
+                                            root.list-row = r;
+                                            root.pop-x = x;
+                                            root.pop-y = y;
+                                            root.pop-w = w;
+                                            root.list-open = true;
+                                        }
+                                    }
+                                    browse(k) => { root.browse(k); }
+                                    sound(k, a) => { root.sound(k, a); }
+                                    navigate(k) => { root.navigate(k); }
+                                    help(x, y, t) => { root.help-text = t; root.pop-x = x; root.pop-y = y; root.help-open = true; }
+                                }
+                            }
+                        }
+                    }
+                }
+                ScrollBar {
+                    x: T.rtl ? 2px : content.width - 8px;
+                    y: 8px - content.content-y;
+                    height: content.height - 16px;
+                    offset <=> content.content-y;
+                    total: content.content-height;
+                    shown: content.height;
+                }
+            }
+        }
+    }
+
+    if root.list-open: Rectangle {
+        TouchArea { clicked => { root.list-open = false; } }
+        Rectangle {
+            x: min(root.pop-x, root.width - self.width - 4px);
+            y: min(root.pop-y + 2px, root.height - self.height - 4px);
+            width: max(root.pop-w, 160px);
+            height: min(root.list-row.options.length * 24px + 2px, 300px);
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: Theme.on-background.with-alpha(0.1);
+            background: Theme.surface;
+            drop-shadow-blur: 16px;
+            drop-shadow-color: #00000080;
+            clip: true;
+            options := Flickable {
+                mouse-drag-pan-enabled: false;
+                content-height: root.list-row.options.length * 24px + 2px;
+                VerticalLayout {
+                    padding: 1px;
+                    alignment: start;
+                    for o[i] in root.list-row.options: Rectangle {
+                        height: 24px;
+                        background: pick.has-hover ? Theme.hover : i == root.list-row.index ? Theme.on-background.with-alpha(0.05) : transparent;
+                        pick := TouchArea {
+                            clicked => {
+                                root.list-open = false;
+                                root.picked(root.list-row.key, i);
+                            }
+                        }
+                        HorizontalLayout {
+                            padding-left: T.rtl ? 0px : 6px; padding-right: T.rtl ? 6px : 0px;
+                            spacing: 16px;
+                            if root.list-row.swatches.length > 0: Swatch { layout-order: T.rtl ? -10000 : 0; cross-axis-self-alignment: center; fill: root.list-row.swatches[i]; }
+                            Text { layout-order: T.rtl ? -20000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; text: o; vertical-alignment: center; color: Theme.on-surface; font-size: root.list-row.large ? 14px : Theme.base; font-family: root.list-row.fonts.length > 0 ? root.list-row.fonts[i] : ""; }
+                        }
+                    }
+                }
+                ScrollBar {
+                    x: T.rtl ? 0px : options.width - 6px;
+                    y: 1px - options.content-y;
+                    height: options.height - 2px;
+                    offset <=> options.content-y;
+                    total: options.content-height;
+                    shown: options.height;
+                }
+            }
+        }
+    }
+    if root.help-open: Rectangle {
+        TouchArea { clicked => { root.help-open = false; } }
+        Rectangle {
+            x: min(root.pop-x, root.width - self.width - 4px);
+            y: root.pop-y + 4px;
+            width: 260px;
+            height: tip.preferred-height + 16px;
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: Theme.on-background.with-alpha(0.1);
+            background: Theme.surface;
+            drop-shadow-blur: 16px;
+            drop-shadow-color: #00000080;
+            tip := Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; x: T.rtl ? parent.width - self.width - 8px : 8px; width: parent.width - 16px; text: root.help-text; wrap: word-wrap; color: Theme.on-surface; font-size: Theme.base; }
+        }
+    }
+    if root.proxy-open: Dialog {
+        width: 100%;
+        height: 100%;
+        header: T.s("proxy_change_title");
+        dismiss => { root.proxy-open = false; }
+        for m[i] in [T.s("proxy_no"), T.s("proxy_system"), T.s("proxy_manual"), T.s("proxy_pac")]: VerticalLayout {
+            ModeHeader {
+                text: m;
+                selected: root.proxy-mode == i;
+                clicked => { root.proxy-mode = i; root.proxy-changed(); }
+            }
+            if root.proxy-mode == i && i == 1: HorizontalLayout {
+                padding-left: T.rtl ? 0px : 16px; padding-right: T.rtl ? 16px : 0px;
+                padding-top: 12px;
+                padding-bottom: 12px;
+                alignment: T.rtl ? LayoutAlignment.end : LayoutAlignment.start;
+                ActionButton { text: T.s("proxy_open_system_proxy_settings"); clicked => { root.proxy-system-settings(); } }
+            }
+            if root.proxy-mode == i && i == 2: VerticalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                padding-top: 12px;
+                padding-bottom: 12px;
+                spacing: 8px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    Text { layout-order: T.rtl ? -10000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; text: T.s("proxy_type"); vertical-alignment: center; color: Theme.on-background; width: 120px; }
+                    for t[ti] in ["HTTP", "SOCKS"]: Rectangle { layout-order: T.rtl ? -20000 - ti : 0;
+                        width: label.preferred-width + 16px;
+                        border-radius: Theme.radius;
+                        background: root.proxy-type == ti ? Theme.on-background.with-alpha(0.15) : transparent;
+                        label := Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; text: t; color: Theme.on-background; opacity: root.proxy-type == ti ? 1 : 0.8; }
+                        TouchArea { clicked => { root.proxy-type = ti; root.proxy-changed(); } }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Text { layout-order: T.rtl ? -10000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; text: T.s("address_and_port"); vertical-alignment: center; color: Theme.on-background; width: 120px; }
+                    SmallField { layout-order: T.rtl ? -20000 : 0; horizontal-stretch: 1; text <=> root.proxy-host; placeholder: "127.0.0.1"; edited => { root.proxy-changed(); } }
+                    Text { layout-order: T.rtl ? -30000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; text: ":"; vertical-alignment: center; color: Theme.on-background; }
+                    SmallField { layout-order: T.rtl ? -40000 : 0; width: 96px; text <=> root.proxy-port; placeholder: T.s("port"); edited => { root.proxy-changed(); } }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    HorizontalLayout { layout-order: T.rtl ? -10000 : 0;
+                        width: 120px;
+                        spacing: 8px;
+                        CheckBox { layout-order: T.rtl ? -10000 : 0; cross-axis-self-alignment: center; width: 16px; height: 16px; checked <=> root.proxy-auth; toggled => { root.proxy-changed(); } }
+                        Text { layout-order: T.rtl ? -20000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; text: T.s("use_authentication"); wrap: word-wrap; vertical-alignment: center; color: Theme.on-background; }
+                    }
+                    SmallField { layout-order: T.rtl ? -20000 : 0; horizontal-stretch: 1; enabled: root.proxy-auth; text <=> root.proxy-user; placeholder: T.s("username"); edited => { root.proxy-changed(); } }
+                    SmallField { layout-order: T.rtl ? -30000 : 0; horizontal-stretch: 1; enabled: root.proxy-auth; text <=> root.proxy-pass; placeholder: T.s("password"); edited => { root.proxy-changed(); } }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Text { layout-order: T.rtl ? -10000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; text: T.s("proxy_do_not_use_proxy_for"); wrap: word-wrap; vertical-alignment: center; color: Theme.on-background; width: 120px; }
+                    SmallField { layout-order: T.rtl ? -20000 : 0; horizontal-stretch: 1; text <=> root.proxy-excludes; placeholder: "example.com 192.168.1.*"; edited => { root.proxy-changed(); } }
+                }
+            }
+            if root.proxy-mode == i && i == 3: HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                padding-top: 12px;
+                padding-bottom: 12px;
+                spacing: 8px;
+                Text { layout-order: T.rtl ? -10000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; text: T.s("proxy_pac_url"); vertical-alignment: center; color: Theme.on-background; width: 120px; }
+                SmallField { layout-order: T.rtl ? -20000 : 0; horizontal-stretch: 1; text <=> root.proxy-pac; placeholder: "http://path/to/file.pac"; edited => { root.proxy-changed(); } }
+            }
+        }
+        HorizontalLayout {
+            alignment: T.rtl ? LayoutAlignment.start : LayoutAlignment.end;
+            spacing: 8px;
+            ActionButton { layout-order: T.rtl ? -10000 : 0; text: T.s("change"); enabled: root.proxy-can-save; clicked => { root.proxy-save(); } }
+            ActionButton { layout-order: T.rtl ? -20000 : 0; text: T.s("cancel"); clicked => { root.proxy-open = false; } }
+        }
+    }
+    if root.dns-open: Dialog {
+        width: 100%;
+        height: 100%;
+        header: T.s("settings_dns");
+        ModeHeader { text: T.s("settings_dns_system"); selected: !root.dns-https; clicked => { root.dns-https = false; root.dns-changed(); } }
+        ModeHeader { text: T.s("settings_dns_doh"); selected: root.dns-https; clicked => { root.dns-https = true; root.dns-changed(); } }
+        if root.dns-https: HorizontalLayout {
+            padding-left: 16px;
+            padding-right: 16px;
+            SmallField { horizontal-stretch: 1; text <=> root.dns-address; placeholder: "https://dns.example/dns-query"; edited => { root.dns-changed(); } }
+        }
+        HorizontalLayout {
+            alignment: T.rtl ? LayoutAlignment.start : LayoutAlignment.end;
+            spacing: 8px;
+            ActionButton { layout-order: T.rtl ? -10000 : 0; text: T.s("change"); enabled: root.dns-can-save; clicked => { root.dns-save(); } }
+            ActionButton { layout-order: T.rtl ? -20000 : 0; text: T.s("cancel"); clicked => { root.dns-open = false; } }
+        }
+    }
+}

@@ -1,0 +1,55 @@
+{
+  "schema": "rust-anything/app-cases@1",
+  "name": "atlasdownloadmanager",
+  "run": [
+    "rust/reference/AtlasDownloadManager/AtlasDownloadManager.exe"
+  ],
+  "normalize": [
+    "key-order"
+  ],
+  "timeout_secs": 60,
+  "http": {
+    "ready_secs": 120,
+    "ready_request": "POST /ping"
+  },
+  "effects": {
+    "db_reset": "sh rust/app-cases/http-settings.sh"
+  },
+  "recorded": [
+    "add-invalid-json",
+    "add-legacy-empty-list",
+    "add-silent-empty",
+    "add-unknown-type",
+    "add-wrong-method",
+    "headless-key-added",
+    "headless-key-hls-suggested-name",
+    "headless-key-invalid-json",
+    "headless-key-invalid-link",
+    "headless-key-invalid-name",
+    "headless-no-key",
+    "headless-wrong-key",
+    "headless-wrong-method",
+    "ping",
+    "ping-wrong-method",
+    "queues",
+    "queues-wrong-method",
+    "trap-001-get-rust-anything-missin",
+    "trap-002-post-add",
+    "trap-003-post-add",
+    "trap-004-post-add",
+    "trap-005-post-start-headless-down",
+    "trap-006-post-start-headless-down",
+    "trap-007-post-start-headless-down",
+    "trap-008-post-start-headless-down",
+    "trap-009-post-start-headless-down",
+    "trap-010-post-add",
+    "trap-011-post-start-headless-down",
+    "trap-012-post-start-headless-down",
+    "trap-013-post-start-headless-down",
+    "trap-014-post-add",
+    "trap-015-post-start-headless-down",
+    "trap-016-post-add",
+    "trap-017-post-start-headless-down",
+    "unknown-route"
+  ]
+}

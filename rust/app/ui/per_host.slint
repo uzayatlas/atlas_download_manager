@@ -1,0 +1,292 @@
+// `PerHostSettingsWindow` (`PerHostSettingsPage.kt`, 600 x 400): the hosts on the left
+// (220 px, padded 8, with search, add and remove under them), the selected host's settings on
+// the right, Güncelle and İptal below.
+
+import { Theme, Icon, T } from "widgets.slint";
+import { DialogTitleBar, ActionButton, IconButton } from "add.slint";
+import { SettingGroup, SettingRow, SettingLine } from "settings.slint";
+
+export struct HostLine {
+    id: int,
+    name: string,
+}
+
+export component PerHostWindow inherits Window {
+    default-font-family: T.font;
+    no-frame: true;
+    icon: @image-url("icons/AppIcon.svg");
+    title: T.s("settings_per_host_settings");
+    background: Theme.window;
+    default-font-size: Theme.base;
+    preferred-width: 600px;
+    preferred-height: 400px;
+    min-width: 500px;
+    min-height: 300px;
+
+    in property <[HostLine]> hosts;
+    in property <int> selected: -1;
+    in property <[SettingGroup]> groups;
+    in property <bool> can-save;
+    in-out property <string> search;
+
+    callback drag();
+    callback minimize();
+    callback maximize();
+    callback dismiss();
+    callback search-edited();
+    callback select(int);
+    callback add();
+    callback remove();
+    callback toggled(string, bool);
+    callback text-edited(string, string);
+    callback step(string, int);
+    callback field-done();
+    callback picked(string, int);
+    callback save();
+
+    property <bool> list-open;
+    property <SettingRow> list-row;
+    property <length> pop-x;
+    property <length> pop-y;
+    property <length> pop-w;
+    property <bool> help-open;
+    property <string> help-text;
+
+    FocusScope {
+        key-pressed(e) => {
+            if e.text == Key.Escape {
+                root.dismiss();
+                return accept;
+            }
+            reject
+        }
+    }
+    VerticalLayout {
+        DialogTitleBar {
+            title: root.title;
+            drag => { root.drag(); }
+            minimize => { root.minimize(); }
+            maximize => { root.maximize(); }
+            close => { root.dismiss(); }
+        }
+        HorizontalLayout {
+            vertical-stretch: 1;
+            // `HostList`: a 1 px border of half the surface color, 6 px corners.
+            VerticalLayout { layout-order: T.rtl ? -10000 : 0;
+                padding: 8px;
+                Rectangle {
+                    width: 220px;
+                    border-radius: Theme.radius;
+                    border-width: 1px;
+                    border-color: Theme.surface.with-alpha(0.5);
+                    clip: true;
+                    VerticalLayout {
+                        Rectangle {
+                            vertical-stretch: 1;
+                            Flickable {
+                                VerticalLayout {
+                                    alignment: start;
+                                    for h in root.hosts: Rectangle {
+                                        height: item.preferred-height;
+                                        if root.selected == h.id: Rectangle {
+                                            x: 5px;
+                                            y: 2px;
+                                            width: parent.width - 10px;
+                                            height: parent.height - 4px;
+                                            border-radius: Theme.radius;
+                                            background: Theme.chosen-row;
+                                            border-width: 1px;
+                                            border-color: Theme.primary-variant.with-alpha(0.55);
+                                        }
+                                        item := HorizontalLayout {
+                                            padding-top: 8px;
+                                            padding-bottom: 8px;
+                                            padding-left: T.rtl ? 2px : 16px;
+                                            padding-right: T.rtl ? 16px : 2px;
+                                            opacity: root.selected == h.id ? 1 : 0.75;
+                                            Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                                                horizontal-stretch: 1;
+                                                text: h.name;
+                                                overflow: elide;
+                                                font-size: 14px;
+                                                font-weight: root.selected == h.id ? 700 : 400;
+                                                color: Theme.on-background;
+                                                vertical-alignment: center;
+                                            }
+                                        }
+                                        TouchArea { clicked => { root.select(h.id); } }
+                                    }
+                                }
+                            }
+                            if root.hosts.length == 0: Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                                text: T.s("list_is_empty");
+                                color: Theme.on-background;
+                                opacity: 0.75;
+                            }
+                        }
+                        Rectangle { height: 1px; background: Theme.surface.with-alpha(0.5); }
+                        HorizontalLayout {
+                            padding-top: 4px;
+                            padding-bottom: 4px;
+                            padding-left: 8px;
+                            padding-right: 8px;
+                            spacing: 4px;
+                            // `SearchBox`: the search mark, the text, a clear mark once typed.
+                            Rectangle { layout-order: T.rtl ? -10000 : 0;
+                                horizontal-stretch: 1;
+                                border-radius: Theme.radius;
+                                border-width: 1px;
+                                border-color: search-input.has-focus ? Theme.primary : Theme.on-background.with-alpha(0.1);
+                                background: Theme.surface.with-alpha(0.5);
+                                HorizontalLayout {
+                                    padding-left: T.rtl ? 4px : 8px;
+                                    padding-right: T.rtl ? 8px : 4px;
+                                    spacing: 4px;
+                                    Icon { layout-order: T.rtl ? -10000 : 0;
+                                        cross-axis-self-alignment: center;
+                                        source: @image-url("icons/Search.svg");
+                                        width: 14px;
+                                        height: 14px;
+                                        opacity: root.search == "" ? 0.9 : 1;
+                                    }
+                                    Rectangle { layout-order: T.rtl ? -20000 : 0;
+                                        horizontal-stretch: 1;
+                                        clip: true;
+                                        Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                                            x: T.rtl ? parent.width - self.width - 4px : 4px;
+                                            visible: search-input.text == "";
+                                            text: T.s("search");
+                                            color: Theme.dim;
+                                        }
+                                        search-input := TextInput { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                                            x: T.rtl ? parent.width - self.width - 4px : 4px;
+                                            width: parent.width - 8px;
+                                            text <=> root.search;
+                                            single-line: true;
+                                            vertical-alignment: center;
+                                            color: Theme.on-background;
+                                            edited => { root.search-edited(); }
+                                        }
+                                    }
+                                    if root.search != "": Rectangle { layout-order: T.rtl ? -30000 : 0;
+                                        width: 20px;
+                                        Icon { source: @image-url("icons/WindowClose.svg"); width: 8px; height: 8px; }
+                                        TouchArea {
+                                            clicked => {
+                                                root.search = "";
+                                                root.search-edited();
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            IconButton { layout-order: T.rtl ? -20000 : 0; icon: @image-url("icons/Plus.svg"); clicked => { root.add(); } }
+                            IconButton { layout-order: T.rtl ? -30000 : 0; icon: @image-url("icons/Delete.svg"); enabled: root.selected >= 0; clicked => { root.remove(); } }
+                        }
+                    }
+                }
+            }
+            // `RenderPerHostSettingsItem`, or the hint when nothing is selected.
+            Rectangle { layout-order: T.rtl ? -20000 : 0;
+                horizontal-stretch: 1;
+                if root.selected < 0: Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                    text: T.s("settings_per_host_settings_not_selected");
+                    color: Theme.on-background;
+                }
+                if root.selected >= 0: content := Flickable {
+                    x: T.rtl ? parent.width - self.width - 8px : 8px;
+                    y: 8px;
+                    width: parent.width - 16px;
+                    height: parent.height - 16px;
+                    content-height: page-groups.preferred-height;
+                    page-groups := VerticalLayout {
+                        width: content.width;
+                        spacing: 8px;
+                        for g in root.groups: Rectangle {
+                            border-radius: Theme.card;
+                            border-width: 1px;
+                            border-color: Theme.rim;
+                            background: Theme.bubble;
+                            clip: true;
+                            VerticalLayout {
+                                padding-top: 4px;
+                                padding-bottom: 4px;
+                                for r in g.rows: SettingLine {
+                                    setting: r;
+                                    toggled(k, on) => { root.toggled(k, on); }
+                                    edited(k, t) => { root.text-edited(k, t); }
+                                    step(k, d) => { root.step(k, d); }
+                                    done => { root.field-done(); }
+                                    open-list(r, x, y, w) => {
+                                        root.list-row = r;
+                                        root.pop-x = x;
+                                        root.pop-y = y;
+                                        root.pop-w = w;
+                                        root.list-open = true;
+                                    }
+                                    help(x, y, t) => { root.help-text = t; root.pop-x = x; root.pop-y = y; root.help-open = true; }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // `Actions`: at the end, padded 16.
+        HorizontalLayout {
+            padding: 16px;
+            spacing: 4px;
+            alignment: T.rtl ? LayoutAlignment.start : LayoutAlignment.end;
+            ActionButton { layout-order: T.rtl ? -10000 : 0; text: T.s("update"); enabled: root.can-save; clicked => { root.save(); } }
+            ActionButton { layout-order: T.rtl ? -20000 : 0; text: T.s("cancel"); clicked => { root.dismiss(); } }
+        }
+    }
+
+    if root.list-open: Rectangle {
+        TouchArea { clicked => { root.list-open = false; } }
+        Rectangle {
+            x: min(root.pop-x, root.width - self.width - 4px);
+            y: min(root.pop-y + 2px, root.height - self.height - 4px);
+            width: max(root.pop-w, 100px);
+            height: root.list-row.options.length * 24px + 2px;
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: Theme.on-background.with-alpha(0.1);
+            background: Theme.surface;
+            drop-shadow-blur: 16px;
+            drop-shadow-color: #00000080;
+            clip: true;
+            VerticalLayout {
+                padding: 1px;
+                alignment: start;
+                for o[i] in root.list-row.options: Rectangle {
+                    height: 24px;
+                    background: pick.has-hover ? Theme.hover : i == root.list-row.index ? Theme.on-background.with-alpha(0.05) : transparent;
+                    pick := TouchArea {
+                        clicked => {
+                            root.list-open = false;
+                            root.picked(root.list-row.key, i);
+                        }
+                    }
+                    Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; x: T.rtl ? parent.width - self.width - 6px : 6px; text: o; vertical-alignment: center; color: Theme.on-surface; font-size: Theme.base; }
+                }
+            }
+        }
+    }
+    if root.help-open: Rectangle {
+        TouchArea { clicked => { root.help-open = false; } }
+        Rectangle {
+            x: min(root.pop-x, root.width - self.width - 4px);
+            y: root.pop-y + 4px;
+            width: 260px;
+            height: tip.preferred-height + 16px;
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: Theme.on-background.with-alpha(0.1);
+            background: Theme.surface;
+            drop-shadow-blur: 16px;
+            drop-shadow-color: #00000080;
+            tip := Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; x: T.rtl ? parent.width - self.width - 8px : 8px; width: parent.width - 16px; text: root.help-text; wrap: word-wrap; color: Theme.on-surface; font-size: Theme.base; }
+        }
+    }
+}

@@ -1,0 +1,318 @@
+// `EditDownloadPage`: 450 x 230, always on top; the link, the name with the button that opens
+// the download page, the file type and size with the refresh, settings and error buttons, then
+// Değiştir and İptal. A warning asks again before Değiştir (`WarningPrompt`).
+
+import { Theme, Icon, T } from "widgets.slint";
+import { DialogTitleBar, Field, FieldIcon, ActionButton, IconButton } from "add.slint";
+import { HelpMark } from "extra.slint";
+
+// `ActionButton` of `BrowserImportButton`: padded 6 x 16, or 6 x 8 with the green check after
+// the text once credentials came from the browser.
+component ImportButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> enabled: true;
+    in property <bool> imported;
+    callback clicked();
+    property <length> side: root.imported ? 8px : 16px;
+    animate side { duration: 150ms; }
+    min-width: label.preferred-width + 2 * root.side + (root.imported ? 24px : 0px);
+    height: 28px;
+    border-radius: self.height / 2;
+    border-width: 1px;
+    border-color: Theme.rim;
+    background: area.has-hover && root.enabled ? Theme.bubble-hover : Theme.bubble;
+    HorizontalLayout {
+        padding-left: root.side;
+        padding-right: root.side;
+        spacing: 8px;
+        opacity: root.enabled ? 1 : 0.5;
+        label := Text { layout-order: T.rtl ? -10000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+            text: root.text;
+            vertical-alignment: center;
+            color: Theme.on-background;
+            font-size: Theme.base;
+        }
+        if root.imported: Icon { layout-order: T.rtl ? -20000 : 0;
+            cross-axis-self-alignment: center;
+            source: @image-url("icons/Check.svg");
+            width: 16px;
+            height: 16px;
+            tint: Theme.success;
+        }
+    }
+    area := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component EditDownloadWindow inherits Window {
+    default-font-family: T.font;
+    title: T.s("edit_download_title");
+    icon: @image-url("icons/AppIcon.svg");
+    no-frame: true;
+    always-on-top: true;
+    min-width: 450px;
+    min-height: 230px;
+    preferred-width: 450px;
+    preferred-height: 230px;
+    background: Theme.window;
+    default-font-size: Theme.base;
+
+    in-out property <string> link;
+    in-out property <string> name;
+    in property <string> link-error;
+    in-out property <string> name-error;
+    // The engine refused the last Değiştir: its reason stays under the name until it changes.
+    in-out property <bool> edit-failed;
+    in property <bool> has-download-page;
+    in property <bool> imported;
+    // The link check: `loading`, then the file icon and size (`checked`) or a question mark.
+    in property <bool> loading;
+    in property <bool> checked;
+    in property <image> file-icon;
+    in property <string> size-text;
+    in property <bool> resume;
+    in property <bool> needs-auth;
+    in property <bool> has-error;
+    // `reason.title` of the last check: the error button's tooltip.
+    in property <string> error-title;
+    in property <bool> settings-open;
+    in property <bool> can-edit;
+    in property <[string]> warnings;
+    property <bool> help-open;
+    property <bool> warning-open;
+
+    callback link-edited(string);
+    callback name-edited(string);
+    callback paste();
+    callback open-download-page();
+    callback refresh();
+    callback settings();
+    callback error-info();
+    callback change();
+    callback cancel();
+    callback drag();
+    callback minimize();
+    callback maximize();
+
+    VerticalLayout {
+        DialogTitleBar {
+            title: root.title;
+            drag => { root.drag(); }
+            minimize => { root.minimize(); }
+            maximize => { root.maximize(); }
+            close => { root.cancel(); }
+        }
+        VerticalLayout {
+            padding-left: 32px;
+            padding-right: 32px;
+            padding-top: 8px;
+            padding-bottom: 16px;
+            spacing: 0;
+            link-field := Field {
+                text <=> root.link;
+                placeholder: T.s("download_link");
+                error: root.link-error;
+                has-start-icon: true;
+                start-icon: @image-url("icons/AddLink.svg");
+                edited(t) => { root.link-edited(t); }
+                FieldIcon { layout-order: T.rtl ? -1 : 0; icon: @image-url("icons/Clipboard.svg"); clicked => { root.paste(); } }
+            }
+            // A grid, not a `Row`: a flexbox asks the height of its wrapped texts at a width it computes.
+            GridLayout {
+                spacing: 24px;
+                VerticalLayout { row: 0; col: T.rtl ? 1 : 0;
+                    horizontal-stretch: 1;
+                    alignment: start;
+                    padding-top: 8px;
+                    spacing: 8px;
+                    Field {
+                        text <=> root.name;
+                        placeholder: T.s("name");
+                        error: root.name-error;
+                        edited(t) => { root.name-edited(t); }
+                    }
+                    HorizontalLayout {
+                        alignment: T.rtl ? LayoutAlignment.end : LayoutAlignment.start;
+                        spacing: 8px;
+                        ImportButton { layout-order: T.rtl ? -10000 : 0;
+                            text: T.s("edit_download_update_from_download_page");
+                            enabled: root.has-download-page;
+                            imported: root.imported;
+                            clicked => { root.open-download-page(); }
+                        }
+                        help := HelpMark { layout-order: T.rtl ? -20000 : 0;
+                            cross-axis-self-alignment: center;
+                            open: root.help-open;
+                            clicked => { root.help-open = !root.help-open; }
+                        }
+                    }
+                }
+                // `RenderFileTypeAndSize`, `RenderResumeSupport`, `ConfigActionsButtons`.
+                VerticalLayout { row: 0; col: T.rtl ? 0 : 1;
+                    width: max(68px, self.min-width);
+                    alignment: start;
+                    padding-top: 16px;
+                    HorizontalLayout {
+                        height: 16px;
+                        alignment: center;
+                        spacing: 8px;
+                        if root.loading: Text { layout-order: T.rtl ? -10000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                            text: "…";
+                            vertical-alignment: center;
+                            color: Theme.on-background;
+                        }
+                        if !root.loading: Icon { layout-order: T.rtl ? -20000 : 0;
+                            cross-axis-self-alignment: center;
+                            source: root.checked ? root.file-icon : @image-url("icons/QuestionMark.svg");
+                            tint: Theme.on-background;
+                        }
+                        if !root.loading && root.checked: Text { layout-order: T.rtl ? -30000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                            text: root.size-text;
+                            vertical-alignment: center;
+                            color: Theme.on-background;
+                            font-size: Theme.small - 1px;
+                        }
+                    }
+                    HorizontalLayout {
+                        height: 16px;
+                        Rectangle { layout-order: T.rtl ? -10000 : 0;
+                            horizontal-stretch: 1;
+                            Rectangle { height: 1px; background: Theme.on-background.with-alpha(0.1); }
+                        }
+                        if root.resume: Rectangle { layout-order: T.rtl ? -20000 : 0;
+                            width: 14px;
+                            Icon {
+                                width: 10px;
+                                height: 10px;
+                                source: @image-url("icons/Check.svg");
+                                tint: Theme.success;
+                            }
+                        }
+                        Rectangle { layout-order: T.rtl ? -30000 : 0;
+                            horizontal-stretch: 1;
+                            Rectangle { height: 1px; background: Theme.on-background.with-alpha(0.1); }
+                        }
+                    }
+                    HorizontalLayout {
+                        alignment: center;
+                        spacing: 6px;
+                        IconButton { layout-order: T.rtl ? -10000 : 0; icon: @image-url("icons/Refresh.svg"); clicked => { root.refresh(); } }
+                        IconButton { layout-order: T.rtl ? -20000 : 0;
+                            icon: @image-url("icons/Settings.svg");
+                            active: root.needs-auth || root.settings-open;
+                            clicked => { root.settings(); }
+                        }
+                        if root.has-error: IconButton { layout-order: T.rtl ? -30000 : 0;
+                            icon: root.needs-auth ? @image-url("icons/Lock.svg") : @image-url("icons/QuestionMark.svg");
+                            tint: Theme.error;
+                            tooltip: root.error-title;
+                            clicked => { root.error-info(); }
+                        }
+                    }
+                }
+            }
+            Rectangle { vertical-stretch: 1; min-height: 8px; }
+            HorizontalLayout {
+                spacing: 0;
+                Rectangle { layout-order: T.rtl ? -10000 : 0; width: 8px; }
+                change-button := ActionButton { layout-order: T.rtl ? -20000 : 0;
+                    text: T.s("change");
+                    primary: true;
+                    enabled: root.can-edit;
+                    clicked => {
+                        if root.warnings.length > 0 {
+                            root.warning-open = true;
+                        } else {
+                            root.change();
+                        }
+                    }
+                }
+                Rectangle { layout-order: T.rtl ? -30000 : 0; horizontal-stretch: 1; }
+                ActionButton { layout-order: T.rtl ? -40000 : 0; text: T.s("cancel"); clicked => { root.cancel(); } }
+            }
+        }
+    }
+
+    // `Help`: the description under the question mark.
+    if root.help-open: Rectangle {
+        TouchArea { clicked => { root.help-open = false; } }
+        Rectangle {
+            x: min(help.absolute-position.x - root.absolute-position.x, root.width - self.width - 8px);
+            y: help.absolute-position.y - root.absolute-position.y + help.height + 4px;
+            width: min(260px, root.width - 16px);
+            height: tip.preferred-height + 16px;
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: Theme.on-background.with-alpha(0.1);
+            background: Theme.surface;
+            drop-shadow-blur: 16px;
+            drop-shadow-color: #00000080;
+            tip := Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                x: T.rtl ? parent.width - self.width - 8px : 8px;
+                width: parent.width - 16px;
+                text: T.s("edit_download_update_from_download_page_description");
+                wrap: word-wrap;
+                color: Theme.on-surface;
+                font-size: Theme.base;
+            }
+        }
+    }
+    // `WarningPrompt`: above Değiştir, its left edge at the button's (`TopStart` to `TopEnd`),
+    // 240 px at most, padded 8 px.
+    if root.warning-open: Rectangle {
+        TouchArea { clicked => { root.warning-open = false; } }
+        Rectangle {
+            x: change-button.absolute-position.x - root.absolute-position.x;
+            y: change-button.absolute-position.y - root.absolute-position.y - self.height - 4px;
+            width: 240px;
+            height: prompt.preferred-height + 16px;
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: Theme.surface;
+            background: @linear-gradient(180deg, Theme.surface.brighter(0.1) 0%, Theme.surface 100%);
+            drop-shadow-blur: 24px;
+            drop-shadow-color: #00000080;
+            prompt := VerticalLayout {
+                x: T.rtl ? parent.width - self.width - 8px : 8px;
+                y: 8px;
+                width: parent.width - 16px;
+                spacing: 0;
+                Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                    text: T.s("warning");
+                    font-weight: 700;
+                    color: Theme.warning;
+                    font-size: Theme.font-size;
+                }
+                Rectangle { height: 4px; }
+                for warning in root.warnings: Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                    text: warning;
+                    wrap: word-wrap;
+                    color: Theme.on-surface;
+                    font-size: Theme.base;
+                }
+                Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                    text: T.s("warning_you_may_have_to_restart_the_download_later");
+                    wrap: word-wrap;
+                    color: Theme.on-surface;
+                    font-size: Theme.font-size;
+                }
+                Rectangle { height: 8px; }
+                HorizontalLayout {
+                    alignment: center;
+                    ActionButton {
+                        text: T.s("change_anyway");
+                        danger: true;
+                        focused-look: true;
+                        clicked => {
+                            if root.can-edit {
+                                root.change();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

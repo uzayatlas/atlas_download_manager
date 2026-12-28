@@ -1,0 +1,32 @@
+{
+  "scenario": "web-page",
+  "status": "Error",
+  "files": [],
+  "source_sha256": null,
+  "source_matched": null,
+  "id": "9",
+  "db": {
+    "item": {
+      "completeTime": null,
+      "contentLength": -1,
+      "dateAdded": "{time}",
+      "downloadPage": null,
+      "fileChecksum": null,
+      "folder": "{work}\\web-page",
+      "headers": {},
+      "id": 9,
+      "link": "{base}/s/page",
+      "name": "page",
+      "password": null,
+      "preferredConnectionCount": null,
+      "serverETag": null,
+      "speedLimit": 0,
+      "startTime": null,
+      "status": "Error",
+      "type": "http",
+      "userAgent": null,
+      "username": null
+    },
+    "parts": null
+  }
+}

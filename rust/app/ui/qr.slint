@@ -1,0 +1,131 @@
+// `DownloadQRWindow`: 400 x 450. The QR code of the downloads' json on white, padded 12, in a
+// square that fills the window; below it, for a text split in several codes, the parts bar
+// and the back, pause or play and next buttons, which move every 100 ms
+// (`QRCodePlayer`); Kopyala copies the whole json.
+
+import { Theme, T } from "widgets.slint";
+import { DialogTitleBar, ActionButton, IconButton } from "add.slint";
+
+export component QrWindow inherits Window {
+    default-font-family: T.font;
+    icon: @image-url("icons/AppIcon.svg");
+    no-frame: true;
+    background: Theme.window;
+    default-font-size: Theme.base;
+    min-width: 250px;
+    min-height: 300px;
+    preferred-width: 400px;
+    preferred-height: 450px;
+
+    // `data.title`: the name of the download, or the count of the selection.
+    in property <string> heading;
+    title: root.heading;
+    in property <[image]> codes;
+    in-out property <int> index;
+    in-out property <bool> playing: true;
+
+    callback copy();
+    callback dismiss();
+    callback drag();
+    callback minimize();
+    callback maximize();
+
+    property <bool> single: root.codes.length <= 1;
+
+    // `QRCodeRenderController.next`.
+    function next() {
+        root.index = root.index + 1 < root.codes.length ? root.index + 1 : 0;
+    }
+
+    Timer {
+        interval: 100ms;
+        running: root.playing && !root.single;
+        triggered => { root.next(); }
+    }
+
+    VerticalLayout {
+        DialogTitleBar {
+            title: root.title;
+            drag => { root.drag(); }
+            minimize => { root.minimize(); }
+            maximize => { root.maximize(); }
+            close => { root.dismiss(); }
+        }
+        Rectangle {
+            vertical-stretch: 1;
+            property <length> side: min(self.width - 32px, self.height - 32px);
+            Rectangle {
+                x: (parent.width - self.width) / 2;
+                y: 16px;
+                width: parent.side;
+                height: parent.side;
+                border-radius: Theme.radius;
+                background: white;
+                clip: true;
+                if root.codes.length > 0: Image {
+                    x: T.rtl ? parent.width - self.width - 12px : 12px;
+                    y: 12px;
+                    width: parent.width - 24px;
+                    height: parent.height - 24px;
+                    source: root.codes[min(root.index, root.codes.length - 1)];
+                    image-fit: contain;
+                }
+            }
+        }
+        Rectangle {
+            background: Theme.surface;
+            VerticalLayout {
+                Rectangle { height: 1px; background: Theme.on-surface.with-alpha(0.15); }
+                VerticalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    padding-top: 8px;
+                    padding-bottom: 16px;
+                    spacing: 8px;
+                    // `RenderParts`: one cell per code, the current one in the primary color.
+                    if !root.single: Rectangle {
+                        height: 12px;
+                        border-radius: Theme.radius;
+                        border-width: 1px;
+                        border-color: Theme.on-surface.with-alpha(0.15);
+                        background: Theme.background;
+                        clip: true;
+                        HorizontalLayout {
+                            for code[i] in root.codes: Rectangle {
+                                horizontal-stretch: 1;
+                                background: i == root.index ? Theme.primary : transparent;
+                                TouchArea { clicked => { root.index = i; } }
+                            }
+                        }
+                    }
+                    HorizontalLayout {
+                        if !root.single: HorizontalLayout { layout-order: T.rtl ? -10000 : 0;
+                            spacing: 4px;
+                            IconButton { layout-order: T.rtl ? -10000 : 0;
+                                // `automaticMirrorIcon`: the arrows turn right to left.
+                                icon: T.rtl ? @image-url("icons/Next.svg") : @image-url("icons/Back.svg");
+                                clicked => {
+                                    root.index = root.index - 1 >= 0 ? root.index - 1 : root.codes.length - 1;
+                                }
+                            }
+                            IconButton { layout-order: T.rtl ? -20000 : 0;
+                                icon: root.playing ? @image-url("icons/Pause.svg") : @image-url("icons/Resume.svg");
+                                clicked => { root.playing = !root.playing; }
+                            }
+                            IconButton { layout-order: T.rtl ? -30000 : 0;
+                                icon: T.rtl ? @image-url("icons/Back.svg") : @image-url("icons/Next.svg");
+                                clicked => { root.next(); }
+                            }
+                        }
+                        Rectangle { layout-order: T.rtl ? -20000 : 0; horizontal-stretch: 1; }
+                        ActionButton { layout-order: T.rtl ? -30000 : 0;
+                            text: T.s("copy");
+                            primary: true;
+                            clicked => { root.copy(); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

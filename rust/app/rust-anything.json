@@ -1,0 +1,31 @@
+{
+  "schema": "rust-anything/front-door@1",
+  "name": "atlasdownloadmanager",
+  "commands": [],
+  "units": [
+    {
+      "name": "atlas-engine",
+      "crate": "atlas-engine",
+      "path": "../engine",
+      "commands": [],
+      "routes": [
+        "/ping",
+        "/queues",
+        "/add",
+        "/start-headless-download",
+        "*"
+      ],
+      "switch": "RUST_ANYTHING_UNIT_ATLAS_ENGINE"
+    }
+  ],
+  "kind": "http",
+  "routes": [
+    "POST /add",
+    "POST /start-headless-download",
+    "POST /ping",
+    "GET /ping",
+    "GET /queues",
+    "GET /rust-anything-missing",
+    "GET /does-not-exist"
+  ]
+}

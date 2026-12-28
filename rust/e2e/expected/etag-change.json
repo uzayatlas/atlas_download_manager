@@ -1,0 +1,52 @@
+{
+  "scenario": "etag-change",
+  "status": "Finished",
+  "files": [
+    {
+      "name": "etagchange",
+      "size": 1000000,
+      "sha256": "e543cf6591f5f1de16e6af7a97eb390ba24e1e3d8034380194fc41012c89677b"
+    }
+  ],
+  "source_sha256": "e543cf6591f5f1de16e6af7a97eb390ba24e1e3d8034380194fc41012c89677b",
+  "source_matched": true,
+  "id": "8",
+  "db": {
+    "item": {
+      "completeTime": "{time}",
+      "contentLength": 1000000,
+      "dateAdded": "{time}",
+      "downloadPage": null,
+      "fileChecksum": null,
+      "folder": "{work}\\etag-change",
+      "headers": {},
+      "id": 8,
+      "link": "{base}/s/etagchange",
+      "name": "etagchange",
+      "password": null,
+      "preferredConnectionCount": null,
+      "serverETag": "\"v1\"",
+      "speedLimit": 0,
+      "startTime": "{time}",
+      "status": "Completed",
+      "type": "http",
+      "userAgent": null,
+      "username": null
+    },
+    "parts": {
+      "list": [
+        {
+          "current": 500000,
+          "from": 0,
+          "to": 499999
+        },
+        {
+          "current": 1000000,
+          "from": 500000,
+          "to": 999999
+        }
+      ],
+      "type": "ranges"
+    }
+  }
+}

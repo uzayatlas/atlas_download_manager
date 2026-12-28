@@ -1,0 +1,700 @@
+// `QueuesWindow` (`QueuesPage.kt`, 800 x 600): the queues on the left, the selected queue's
+// configuration and items on the right, Kuyruğu Başlat / Durdur and Kapat below. And
+// `NewQueueDialog` (300 x 130). Sizes and colors come from the Compose code.
+
+import { Theme, ScrollBar, Icon, Switch, T } from "widgets.slint";
+import { DialogTitleBar, ActionButton, IconButton } from "add.slint";
+import { TitleAndDescription, SmallField, NumberField } from "extra.slint";
+
+export struct QueueLine {
+    id: int,
+    name: string,
+    active: bool,
+}
+
+export struct QueueItemLine {
+    id: int,
+    name: string,
+    active: bool,
+    selected: bool,
+}
+
+// `NavigateableItem`: 12 px corners, padded 8 px, 75 % alpha unless selected; the selection
+// gradient border and background when selected.
+component NavItem inherits Rectangle {
+    in property <bool> selected;
+    // A click; a drag of its own is none (`draggableHandle`): it reports the pointer's place from
+    // the item's top until the button is up.
+    callback pressed(bool, bool);
+    in property <bool> draggable;
+    callback dragged(length);
+    callback drag-ended();
+    border-radius: 12px;
+    background: root.selected ? @linear-gradient(135deg, Theme.on-background.with-alpha(0.10) 0%, Theme.on-background.with-alpha(0.05) 100%) : transparent;
+    Rectangle {
+        x: T.rtl ? parent.width - self.width - 1px : 1px;
+        y: 1px;
+        width: parent.width - 2px;
+        height: parent.height - 2px;
+        border-radius: 11px;
+        background: root.selected ? Theme.chosen-row : area.has-hover ? Theme.hover : transparent;
+    }
+    area := TouchArea {
+        property <bool> dragging;
+        moved => {
+            if (root.draggable && abs(self.mouse-y - self.pressed-y) > 8px) { self.dragging = true; }
+            if (self.dragging) { root.dragged(self.mouse-y); }
+        }
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.up && e.button == PointerEventButton.left && !self.dragging && self.has-hover) {
+                root.pressed(e.modifiers.control, e.modifiers.shift);
+            }
+            if (self.dragging && (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel)) {
+                self.dragging = false;
+                root.drag-ended();
+            }
+        }
+    }
+    HorizontalLayout {
+        padding: 8px;
+        spacing: 8px;
+        opacity: root.selected ? 1 : 0.75;
+        @children
+    }
+}
+
+// `ConfigTemplate` with the value on the right two fifths.
+// A grid, not a `Row`: the wrapped description makes a flexbox height depend on its width.
+component Setting inherits GridLayout {
+    in property <string> title;
+    in property <string> describe;
+    in property <string> help-text;
+    callback help(length, length, string);
+    padding-left: 16px;
+    padding-right: 16px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    VerticalLayout {
+        row: 0;
+        col: T.rtl ? 1 : 0;
+        horizontal-stretch: 3;
+        alignment: center;
+        TitleAndDescription {
+            title: root.title;
+            describe: root.describe;
+            has-help: root.help-text != "";
+            help(x, y) => { root.help(x, y, root.help-text); }
+        }
+    }
+    HorizontalLayout {
+        row: 0;
+        col: T.rtl ? 0 : 1;
+        horizontal-stretch: 2;
+        alignment: T.rtl ? LayoutAlignment.start : LayoutAlignment.end;
+        @children
+    }
+}
+
+// `RenderConfigurableGroup`: 6 px corners, half the surface color, the bold title padded 8 px
+// over a 10 % line.
+component Group inherits Rectangle {
+    in property <string> title;
+    border-radius: Theme.card;
+    border-width: 1px;
+    border-color: Theme.rim;
+    background: Theme.bubble;
+    clip: true;
+    VerticalLayout {
+        HorizontalLayout {
+            padding-left: T.rtl ? 0px : 8px; padding-right: T.rtl ? 8px : 0px;
+            padding-top: 8px;
+            padding-bottom: 8px;
+            Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                text: root.title;
+                font-size: Theme.base;
+                font-weight: 700;
+                color: Theme.on-background;
+            }
+        }
+        Rectangle { height: 1px; background: Theme.on-surface.with-alpha(0.1); }
+        @children
+    }
+}
+
+// `RenderDayOfWeek`: a round chip, the check mark (hidden unless selected) and the day; the
+// text color at 10 % behind a selected day, 50 % alpha for the others.
+component DayChip inherits Rectangle {
+    in property <string> text;
+    in property <bool> selected;
+    callback clicked();
+    height: row.preferred-height;
+    width: row.preferred-width;
+    border-radius: self.height / 2;
+    background: root.selected ? Theme.on-background.with-alpha(0.1) : transparent;
+    row := HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        padding-top: 4px;
+        padding-bottom: 4px;
+        spacing: 2px;
+        Icon { layout-order: T.rtl ? -10000 : 0;
+            cross-axis-self-alignment: center;
+            source: @image-url("icons/Check.svg");
+            width: 10px;
+            height: 10px;
+            opacity: root.selected ? 1 : 0;
+        }
+        Text { layout-order: T.rtl ? -20000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; text: root.text; font-size: Theme.base; color: Theme.on-background; opacity: root.selected ? 1 : 0.5; }
+    }
+    TouchArea { clicked => { root.clicked(); } }
+}
+
+// `TimeConfigurable`: hour and minute fields, 86 px each, with ":" between.
+component TimeFields inherits HorizontalLayout {
+    in-out property <string> hour;
+    in-out property <string> minute;
+    callback hour-edited(string);
+    callback minute-edited(string);
+    callback step(int, int);
+    callback done();
+    spacing: 4px;
+    NumberField { layout-order: T.rtl ? -10000 : 0;
+        width: 100px;
+        text <=> root.hour;
+        placeholder: "hour";
+        edited(t) => { root.hour-edited(t); }
+        step(d) => { root.step(0, d); }
+        focus-lost => { root.done(); }
+    }
+    Text { layout-order: T.rtl ? -20000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; text: ":"; vertical-alignment: center; color: Theme.on-background; }
+    NumberField { layout-order: T.rtl ? -30000 : 0;
+        width: 100px;
+        text <=> root.minute;
+        placeholder: "minute";
+        edited(t) => { root.minute-edited(t); }
+        step(d) => { root.step(1, d); }
+        focus-lost => { root.done(); }
+    }
+}
+
+export component QueuesWindow inherits Window {
+    default-font-family: T.font;
+    no-frame: true;
+    icon: @image-url("icons/AppIcon.svg");
+    title: T.s("queues");
+    background: Theme.window;
+    default-font-size: Theme.base;
+    preferred-width: 800px;
+    preferred-height: 600px;
+    min-width: 600px;
+    min-height: 400px;
+
+    in property <[QueueLine]> queues;
+    in property <int> selected;
+    in property <bool> can-delete;
+    in property <bool> selected-active;
+    in property <[QueueItemLine]> items;
+    in property <bool> has-item-selection;
+    // Configuration of the selected queue.
+    in-out property <string> name-text;
+    in property <string> name-describe;
+    in-out property <string> max-text;
+    in property <string> max-describe;
+    in-out property <bool> stop-on-empty;
+    in-out property <bool> shutdown;
+    in-out property <bool> scheduler;
+    in property <[bool]> days;
+    in-out property <bool> start-on;
+    in-out property <string> start-hour;
+    in-out property <string> start-minute;
+    in-out property <bool> stop-on;
+    in-out property <string> stop-hour;
+    in-out property <string> stop-minute;
+    in property <bool> window-maximized;
+
+    callback drag();
+    callback minimize();
+    callback maximize();
+    callback dismiss();
+    callback select-queue(int);
+    callback add-queue();
+    callback remove-queue();
+    callback toggle-queue();
+    callback name-edited(string);
+    callback max-edited(string);
+    callback max-step(int);
+    callback max-done();
+    callback stop-on-empty-toggled(bool);
+    callback shutdown-toggled(bool);
+    callback scheduler-toggled(bool);
+    callback day-toggled(int);
+    callback start-toggled(bool);
+    callback stop-toggled(bool);
+    // Which: 0 start, 1 stop; part: 0 hour, 1 minute.
+    callback time-edited(int, int, string);
+    callback time-step(int, int, int);
+    callback time-done(int);
+    callback item-pressed(int, bool, bool);
+    callback items-select-all();
+    callback items-clear();
+    callback items-delete();
+    callback items-move(int);
+    // `swapItem(from, to)`: gives the place the dragged item has then.
+    callback item-dragged(int, int) -> int;
+    // The place of the dragged item, -1 for none.
+    property <int> item-at: -1;
+
+    in-out property <int> page;
+    property <bool> help-open;
+    property <string> help-text;
+    property <length> help-x;
+    property <length> help-y;
+    property <[string]> day-names: [T.s("monday"), T.s("tuesday"), T.s("wednesday"), T.s("thursday"), T.s("friday"), T.s("saturday"), T.s("sunday")];
+
+    function show-help(x: length, y: length, text: string) {
+        root.help-open = true;
+        root.help-x = x;
+        root.help-y = y;
+        root.help-text = text;
+    }
+
+    FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Escape && root.page == 0) { root.dismiss(); return accept; }
+            reject
+        }
+    }
+    VerticalLayout {
+        DialogTitleBar {
+            title: root.title;
+            drag => { root.drag(); }
+            minimize => { root.minimize(); }
+            maximize => { root.maximize(); }
+            close => { root.dismiss(); }
+        }
+        GridLayout { // a grid: the wrapped descriptions make a flexbox height depend on its width
+            vertical-stretch: 1;
+            // `QueueListSection`: 200 px, 8 px from the window, a 1 px surface border.
+            HorizontalLayout {
+                row: 0;
+                col: T.rtl ? 1 : 0;
+                padding-left: 8px;
+                padding-right: 8px;
+                Rectangle {
+                    width: 204px;
+                    VerticalLayout {
+                        padding: 2px;
+                        Rectangle {
+                            border-radius: Theme.radius;
+                            border-width: 1px;
+                            border-color: Theme.surface;
+                            clip: true;
+                            VerticalLayout {
+                                padding: 1px;
+                                Flickable {
+                                    vertical-stretch: 1;
+                                    VerticalLayout {
+                                        alignment: start;
+                                        padding-top: 12px;
+                                        padding-left: 8px;
+                                        padding-right: 8px;
+                                        for q in root.queues: NavItem {
+                                            selected: q.id == root.selected;
+                                            pressed(c, s) => { root.select-queue(q.id); }
+                                            Icon { layout-order: T.rtl ? -1 : 0; cross-axis-self-alignment: center; source: @image-url("icons/Folder.svg"); }
+                                            Text { layout-order: T.rtl ? -2 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                                                horizontal-stretch: 1;
+                                                text: q.name;
+                                                overflow: elide;
+                                                vertical-alignment: center;
+                                                font-weight: q.id == root.selected ? 700 : 400;
+                                                color: Theme.on-background;
+                                            }
+                                            Rectangle { layout-order: T.rtl ? -3 : 0;
+                                                cross-axis-self-alignment: center;
+                                                width: 8px;
+                                                height: 8px;
+                                                border-radius: 4px;
+                                                background: q.active ? Theme.success : Theme.on-surface.with-alpha(0.5);
+                                            }
+                                        }
+                                    }
+                                }
+                                Rectangle { height: 1px; background: Theme.on-background.with-alpha(0.05); }
+                                HorizontalLayout {
+                                    padding-left: 8px;
+                                    padding-right: 8px;
+                                    padding-top: 4px;
+                                    padding-bottom: 4px;
+                                    spacing: 4px;
+                                    alignment: T.rtl ? LayoutAlignment.start : LayoutAlignment.end;
+                                    IconButton { layout-order: T.rtl ? -10000 : 0; icon: @image-url("icons/Plus.svg"); clicked => { root.add-queue(); } }
+                                    IconButton { layout-order: T.rtl ? -20000 : 0; icon: @image-url("icons/Delete.svg"); enabled: root.can-delete; clicked => { root.remove-queue(); } }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            // `QueueInfo`
+            VerticalLayout {
+                row: 0;
+                col: T.rtl ? 0 : 1;
+                horizontal-stretch: 1;
+                padding: 2px;
+                Rectangle {
+                    border-radius: Theme.radius;
+                    border-width: 1px;
+                    border-color: Theme.surface;
+                    clip: true;
+                    VerticalLayout {
+                        padding: 1px;
+                        HorizontalLayout {
+                            alignment: T.rtl ? LayoutAlignment.end : LayoutAlignment.start;
+                            for t[i] in [
+                                { name: T.s("config"), icon: @image-url("icons/Settings.svg") },
+                                { name: T.s("items"), icon: @image-url("icons/Queue.svg") },
+                            ]: Rectangle { layout-order: T.rtl ? -10000 : 0;
+                                min-height: 24px;
+                                background: root.page == i ? Theme.chosen-row : transparent;
+                                HorizontalLayout {
+                                    padding-left: 12px;
+                                    padding-right: 12px;
+                                    padding-top: 6px;
+                                    padding-bottom: 6px;
+                                    spacing: 4px;
+                                    opacity: root.page == i ? 1 : 0.75;
+                                    Icon { layout-order: T.rtl ? -10000 : 0; cross-axis-self-alignment: center; source: t.icon; }
+                                    Text { layout-order: T.rtl ? -20000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; text: t.name; vertical-alignment: center; font-size: Theme.base; font-weight: root.page == i ? 700 : 500; color: Theme.on-background; }
+                                }
+                                TouchArea { clicked => { root.page = i; } }
+                            }
+                        }
+                        Rectangle { height: 1px; background: Theme.surface; }
+                        if root.page == 0: config := Flickable {
+                            mouse-drag-pan-enabled: false;
+                            vertical-stretch: 1;
+                            content-height: groups.preferred-height;
+                            groups := VerticalLayout {
+                                width: config.width;
+                                padding: 12px;
+                                spacing: 8px;
+                                Group {
+                                    title: T.s("general");
+                                    VerticalLayout {
+                                        padding-top: 8px;
+                                        padding-bottom: 8px;
+                                        spacing: 8px;
+                                        Setting {
+                                            title: T.s("name");
+                                            describe: root.name-describe;
+                                            help-text: T.s("queue_name_help");
+                                            help(x, y, t) => { root.show-help(x, y, t); }
+                                            VerticalLayout { layout-order: T.rtl ? -1 : 0;
+                                                alignment: center;
+                                                SmallField {
+                                                    width: 160px;
+                                                    text <=> root.name-text;
+                                                    edited(t) => { root.name-edited(t); }
+                                                }
+                                            }
+                                        }
+                                        Setting {
+                                            title: T.s("queue_max_concurrent_download");
+                                            describe: root.max-describe;
+                                            help-text: T.s("queue_max_concurrent_download_description");
+                                            help(x, y, t) => { root.show-help(x, y, t); }
+                                            VerticalLayout { layout-order: T.rtl ? -1 : 0;
+                                                alignment: center;
+                                                NumberField {
+                                                    width: 100px;
+                                                    text <=> root.max-text;
+                                                    edited(t) => { root.max-edited(t); }
+                                                    step(d) => { root.max-step(d); }
+                                                    focus-lost => { root.max-done(); }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                Group {
+                                    title: T.s("on_completion");
+                                    VerticalLayout {
+                                        padding-top: 8px;
+                                        padding-bottom: 8px;
+                                        spacing: 8px;
+                                        Setting {
+                                            title: T.s("queue_automatic_stop");
+                                            describe: root.stop-on-empty ? T.s("enabled") : T.s("disabled");
+                                            help-text: T.s("queue_automatic_stop_description");
+                                            help(x, y, t) => { root.show-help(x, y, t); }
+                                            VerticalLayout { layout-order: T.rtl ? -1 : 0;
+                                                alignment: center;
+                                                Switch { checked: root.stop-on-empty; toggled => { root.stop-on-empty-toggled(self.checked); } }
+                                            }
+                                        }
+                                        Setting {
+                                            title: T.s("queue_shutdown_on_completion");
+                                            describe: root.shutdown ? T.s("enabled") : T.s("disabled");
+                                            help-text: T.s("queue_shutdown_on_completion_description");
+                                            help(x, y, t) => { root.show-help(x, y, t); }
+                                            VerticalLayout { layout-order: T.rtl ? -1 : 0;
+                                                alignment: center;
+                                                Switch { checked: root.shutdown; toggled => { root.shutdown-toggled(self.checked); } }
+                                            }
+                                        }
+                                    }
+                                }
+                                Group {
+                                    title: T.s("queue_scheduler");
+                                    VerticalLayout {
+                                        padding-top: 4px;
+                                        padding-bottom: root.scheduler ? 8px : 4px;
+                                        spacing: 8px;
+                                        Setting {
+                                            title: T.s("queue_enable_scheduler");
+                                            VerticalLayout { layout-order: T.rtl ? -1 : 0;
+                                                alignment: center;
+                                                Switch { checked: root.scheduler; toggled => { root.scheduler-toggled(self.checked); } }
+                                            }
+                                        }
+                                        if root.scheduler: Setting {
+                                            title: T.s("queue_active_days");
+                                            help-text: T.s("queue_active_days_description");
+                                            help(x, y, t) => { root.show-help(x, y, t); }
+                                            VerticalLayout { layout-order: T.rtl ? -1 : 0;
+                                                alignment: center;
+                                                HorizontalLayout {
+                                                    alignment: T.rtl ? LayoutAlignment.start : LayoutAlignment.end;
+                                                    for d[i] in [0, 1, 2, 3]: DayChip {
+                                                        text: root.day-names[d];
+                                                        selected: root.days[d];
+                                                        clicked => { root.day-toggled(d); }
+                                                    }
+                                                }
+                                                HorizontalLayout {
+                                                    alignment: T.rtl ? LayoutAlignment.start : LayoutAlignment.end;
+                                                    for d[i] in [4, 5, 6]: DayChip {
+                                                        text: root.day-names[d];
+                                                        selected: root.days[d];
+                                                        clicked => { root.day-toggled(d); }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        if root.scheduler: Setting {
+                                            title: T.s("queue_scheduler_enable_auto_start_time");
+                                            VerticalLayout { layout-order: T.rtl ? -1 : 0;
+                                                alignment: center;
+                                                Switch { checked: root.start-on; toggled => { root.start-toggled(self.checked); } }
+                                            }
+                                        }
+                                        if root.scheduler && root.start-on: Setting {
+                                            title: T.s("queue_scheduler_auto_start_time");
+                                            TimeFields { layout-order: T.rtl ? -1 : 0;
+                                                hour <=> root.start-hour;
+                                                minute <=> root.start-minute;
+                                                hour-edited(t) => { root.time-edited(0, 0, t); }
+                                                minute-edited(t) => { root.time-edited(0, 1, t); }
+                                                step(p, d) => { root.time-step(0, p, d); }
+                                                done => { root.time-done(0); }
+                                            }
+                                        }
+                                        if root.scheduler: Setting {
+                                            title: T.s("queue_scheduler_enable_auto_stop_time");
+                                            VerticalLayout { layout-order: T.rtl ? -1 : 0;
+                                                alignment: center;
+                                                Switch { checked: root.stop-on; toggled => { root.stop-toggled(self.checked); } }
+                                            }
+                                        }
+                                        if root.scheduler && root.stop-on: Setting {
+                                            title: T.s("queue_scheduler_auto_stop_time");
+                                            TimeFields { layout-order: T.rtl ? -1 : 0;
+                                                hour <=> root.stop-hour;
+                                                minute <=> root.stop-minute;
+                                                hour-edited(t) => { root.time-edited(1, 0, t); }
+                                                minute-edited(t) => { root.time-edited(1, 1, t); }
+                                                step(p, d) => { root.time-step(1, p, d); }
+                                                done => { root.time-done(1); }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            ScrollBar {
+                                x: T.rtl ? 4px : config.width - 10px;
+                                y: -config.content-y;
+                                height: config.height;
+                                offset <=> config.content-y;
+                                total: config.content-height;
+                                shown: config.height;
+                            }
+                        }
+                        if root.page == 1: VerticalLayout {
+                            vertical-stretch: 1;
+                            padding: 4px;
+                            item-keys := FocusScope {
+                                vertical-stretch: 1;
+                                key-pressed(e) => {
+                                    if (e.modifiers.control && (e.text == "a" || e.text == "A")) { root.items-select-all(); return accept; }
+                                    if (e.text == Key.Escape) { root.items-clear(); return accept; }
+                                    if (e.text == Key.Delete) { root.items-delete(); return accept; }
+                                    if (e.text == Key.UpArrow) { root.items-move(-1); return accept; }
+                                    if (e.text == Key.DownArrow) { root.items-move(1); return accept; }
+                                    reject
+                                }
+                                item-list := Flickable {
+                                    mouse-drag-pan-enabled: false;
+                                    content-height: item-rows.preferred-height;
+                                    TouchArea {
+                                        height: max(item-list.height, item-rows.preferred-height);
+                                        clicked => {
+                                            item-keys.focus();
+                                            root.items-clear();
+                                        }
+                                    }
+                                    item-rows := VerticalLayout {
+                                        width: item-list.width;
+                                        alignment: start;
+                                        spacing: 4px;
+                                        for it[i] in root.items: NavItem {
+                                            selected: it.selected;
+                                            draggable: true;
+                                            dragged(y) => {
+                                                // The rows stay, their downloads move: `i` is where it began.
+                                                if (root.item-at < 0) { root.item-at = i; }
+                                                self.move-to(max(0, min(root.items.length - 1, i + floor(y / (self.height + 4px)))));
+                                            }
+                                            drag-ended => { root.item-at = -1; }
+                                            function move-to(to: int) {
+                                                if (to != root.item-at) { root.item-at = root.item-dragged(root.item-at, to); }
+                                            }
+                                            pressed(c, s) => {
+                                                item-keys.focus();
+                                                root.item-pressed(it.id, c, s);
+                                            }
+                                            Rectangle { layout-order: T.rtl ? -1 : 0;
+                                                width: number.preferred-width + 2px;
+                                                border-width: 1px;
+                                                border-color: Theme.on-background.with-alpha(0.05);
+                                                number := Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                                                    text: (i + 1) + ". ";
+                                                    font-size: Theme.base;
+                                                    font-weight: 700;
+                                                    color: it.active ? Theme.success : Theme.on-background;
+                                                }
+                                            }
+                                            Text { layout-order: T.rtl ? -2 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; horizontal-stretch: 1; text: it.name; overflow: elide; font-size: Theme.base; color: Theme.on-background; }
+                                        }
+                                    }
+                                }
+                            }
+                            Rectangle { height: 1px; background: Theme.on-background.with-alpha(0.05); }
+                            HorizontalLayout {
+                                padding: 8px;
+                                spacing: 4px;
+                                IconButton { layout-order: T.rtl ? -10000 : 0; icon: @image-url("icons/Delete.svg"); enabled: root.has-item-selection; clicked => { root.items-delete(); } }
+                                Rectangle { layout-order: T.rtl ? -20000 : 0; horizontal-stretch: 1; }
+                                IconButton { layout-order: T.rtl ? -30000 : 0; icon: @image-url("icons/Down.svg"); enabled: root.has-item-selection; clicked => { root.items-move(1); } }
+                                IconButton { layout-order: T.rtl ? -40000 : 0; icon: @image-url("icons/Up.svg"); enabled: root.has-item-selection; clicked => { root.items-move(-1); } }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        HorizontalLayout {
+            padding: 16px;
+            spacing: 4px;
+            alignment: T.rtl ? LayoutAlignment.start : LayoutAlignment.end;
+            ActionButton { layout-order: T.rtl ? -10000 : 0; text: root.selected-active ? T.s("stop_queue") : T.s("start_queue"); clicked => { root.toggle-queue(); } }
+            ActionButton { layout-order: T.rtl ? -20000 : 0; text: T.s("window_close"); clicked => { root.dismiss(); } }
+        }
+    }
+    if root.help-open: Rectangle {
+        TouchArea { clicked => { root.help-open = false; } }
+        Rectangle {
+            x: min(root.help-x, root.width - self.width - 4px);
+            y: root.help-y + 4px;
+            width: 240px;
+            height: tip.preferred-height + 16px;
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: Theme.on-background.with-alpha(0.1);
+            background: Theme.surface;
+            drop-shadow-blur: 16px;
+            drop-shadow-color: #00000080;
+            tip := Text { horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+                x: T.rtl ? parent.width - self.width - 8px : 8px;
+                width: parent.width - 16px;
+                text: root.help-text;
+                wrap: word-wrap;
+                color: Theme.on-surface;
+                font-size: Theme.base;
+            }
+        }
+    }
+}
+
+// `NewQueue`: the name field 8 px from the sides, Ekle and İptal at the bottom end.
+export component NewQueueWindow inherits Window {
+    default-font-family: T.font;
+    no-frame: true;
+    always-on-top: true;
+    icon: @image-url("icons/AppIcon.svg");
+    title: T.s("add_new_queue");
+    background: Theme.window;
+    default-font-size: Theme.base;
+    width: 300px;
+    height: 130px;
+    in-out property <string> name;
+    callback drag();
+    callback create(string);
+    callback dismiss();
+    forward-focus: field;
+    FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Escape) { root.dismiss(); return accept; }
+            if (e.text == Key.Return) { root.create(root.name); return accept; }
+            reject
+        }
+    }
+    VerticalLayout {
+        Rectangle {
+            height: 32px;
+            TouchArea {
+                pointer-event(e) => {
+                    if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) {
+                        root.drag();
+                    }
+                }
+            }
+            HorizontalLayout {
+                padding-left: T.rtl ? 0px : 16px; padding-right: T.rtl ? 16px : 0px;
+                spacing: 8px;
+                Image { layout-order: T.rtl ? -10000 : 0; cross-axis-self-alignment: center; source: @image-url("icons/AppIcon.svg"); width: 16px; height: 16px; }
+                Text { layout-order: T.rtl ? -20000 : 0; horizontal-alignment: T.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left; text: root.title; vertical-alignment: center; color: Theme.on-background; font-size: Theme.base; }
+                Rectangle { layout-order: T.rtl ? -30000 : 0; horizontal-stretch: 1; }
+            }
+        }
+        VerticalLayout {
+            vertical-stretch: 1;
+            padding-left: 8px;
+            padding-right: 8px;
+            padding-top: 8px;
+            padding-bottom: 8px;
+            field := SmallField {
+                height: 32px;
+                text <=> root.name;
+                placeholder: T.s("queue_name");
+            }
+            Rectangle { vertical-stretch: 1; }
+            HorizontalLayout {
+                alignment: T.rtl ? LayoutAlignment.start : LayoutAlignment.end;
+                spacing: 4px;
+                ActionButton { layout-order: T.rtl ? -10000 : 0; text: T.s("add"); clicked => { root.create(root.name); } }
+                ActionButton { layout-order: T.rtl ? -20000 : 0; text: T.s("cancel"); clicked => { root.dismiss(); } }
+            }
+        }
+    }
+}
