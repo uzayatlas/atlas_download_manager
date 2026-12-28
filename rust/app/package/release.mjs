@@ -8,7 +8,7 @@
 // GitHub runs the tests again on main (.github/workflows/test.yml).
 
 import { execFileSync, spawn } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -17,6 +17,9 @@ const dist = join(repo, "rust", "app", "target", "dist");
 const logs = join(repo, "rust", "app", "target", "release-logs");
 const github = "uzayatlas/atlas_download_manager";
 const remote = `https://github.com/${github}.git`;
+// A shell that was open before the installation does not have it in its PATH.
+const installedGh = "C:\\Program Files\\GitHub CLI\\gh.exe";
+const gh = existsSync(installedGh) ? installedGh : "gh";
 const publish = process.argv.includes("--publish");
 const started = Date.now();
 const seconds = () => `${Math.round((Date.now() - started) / 1000)} s`;
@@ -45,7 +48,7 @@ if (publish) {
   if (read("git", "status", "--porcelain")) stop("there are changes that are not committed");
   if (read("git", "ls-remote", remote, `refs/tags/${tag}`)) stop(`${tag} is on GitHub already`);
   try {
-    execFileSync("gh", ["auth", "status"], { stdio: "ignore" });
+    execFileSync(gh, ["auth", "status"], { stdio: "ignore" });
   } catch {
     stop("the GitHub CLI is missing or not signed in (gh auth login)");
   }
@@ -103,7 +106,7 @@ if (!publish) {
   execFileSync("git", ["push", remote, `${commit}:refs/heads/main`, `${commit}:refs/tags/${tag}`], show);
   const notesFile = join(logs, "notes.md");
   writeFileSync(notesFile, notes);
-  execFileSync("gh", ["release", "create", tag, ...files.map((f) => join(dist, f)), "--repo", github, "--verify-tag",
+  execFileSync(gh, ["release", "create", tag, ...files.map((f) => join(dist, f)), "--repo", github, "--verify-tag",
     "--title", `Atlas Download Manager ${version}`, "--notes-file", notesFile], show);
   console.log(`published ${tag} (${seconds()})`);
 }
